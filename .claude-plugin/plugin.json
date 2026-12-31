@@ -1,0 +1,9 @@
+{
+  "name": "anywood",
+  "displayName": "Anywood",
+  "description": "A studio for 3D videos made on your computer: a team of agents writes the story, builds the scenes in Blender, makes the voices and edits the video, while you follow and approve everything in a local app.",
+  "author": { "name": "Ajaksmaniac", "url": "https://github.com/Ajaksmaniac" },
+  "repository": "https://github.com/Ajaksmaniac/anywood",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["video", "blender", "3d", "storytelling", "shorts"]
+}

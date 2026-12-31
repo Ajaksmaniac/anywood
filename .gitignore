@@ -1,0 +1,26 @@
+# Lokalni podaci aplikacije
+/data/
+/backup/
+
+# Priče ostaju samo na ovom računaru
+series/
+deleted/
+
+# Govor: okruženje i model se instaliraju posebno
+tools/voice/venv/
+tools/voice/model/
+tools/voice/samples/
+
+# Prijava i tajne
+client*.json
+signin.json
+diagnosis.json
+.env
+.claude/settings.local.json
+
+# Privremeno
+__pycache__/
+*.pyc
+*.blend1
+*.log
+frames/

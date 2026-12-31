@@ -1,0 +1,8 @@
+{
+  "name": "anywood",
+  "owner": { "name": "Ajaksmaniac" },
+  "description": "Anywood, a studio for 3D videos made on your computer",
+  "plugins": [
+    { "name": "anywood", "source": "./", "description": "A team of agents that makes 3D videos in Blender, with a local app for following and approving the work" }
+  ]
+}

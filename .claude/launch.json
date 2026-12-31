@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "anywood", "runtimeExecutable": "python", "runtimeArgs": ["app/server.py"], "port": 3070 } ] }
