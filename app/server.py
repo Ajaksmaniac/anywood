@@ -86,7 +86,7 @@ def episode(p):
     if v: x = os.path.join(p, v[-1]); d['video'] = link(x) + '&v=%d' % os.path.getmtime(x)
     d['docs'] = [dict(name=f[:-3], url=link(os.path.join(p, f))) for f in ('SHOTS.md', 'REVIEW.md', 'POST.md', 'YOUTUBE.md', 'REPLIES.md') if os.path.exists(os.path.join(p, f))]
     y = youtube.read_json(os.path.join(p, 'YOUTUBE.json'))
-    if y and y.get('id'): d['publication'] = dict({k: y.get(k) for k in ('id', 'title', 'a', 'b', 'visibility', 'published_at')}, votes=youtube.read_json(os.path.join(p, 'VOTES.json')))
+    if y and y.get('id'): d['publication'] = dict({k: y.get(k) for k in ('id', 'title', 'a', 'b', 'visibility', 'published_at', 'linked')}, previous=youtube.previous(p), votes=youtube.read_json(os.path.join(p, 'VOTES.json')))
     return d
 def data(s):
     d = youtube.read_json(os.path.join(SERIES, s, 'series.json')) or {}; n = os.path.join(SERIES, s, 'cover.jpg')
@@ -146,7 +146,7 @@ def state(chosen):
     K = {}
     for q in all_requests():
         if not q['decision'] and q['series'] != chosen: K[q['series']] = K.get(q['series'], 0) + 1
-    return dict(now=time.time(), series=chosen, sample=example, display_name=data(chosen)['display_name'], format=data(chosen)['format'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
+    return dict(now=time.time(), series=chosen, sample=example, display_name=data(chosen)['display_name'], format=data(chosen)['format'], shape=data(chosen)['shape'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
 
 def sequel(s):
     """The user's rule: after how many votes or hours work on the next episode starts, and how far it has got. Returns None for a single video."""
@@ -190,6 +190,12 @@ def start_sequels():
             p = f"Option {d['choice']} won ({max(d['A'], d['B'])} : {min(d['A'], d['B'])}). Work on episode {d['upcoming']} is starting." if d['choice'] else f"The set time has passed. Work on episode {d['upcoming']} is starting."
             append_row('events.jsonl', dict(t=time.time(), agent='app', status='done', message=p, series=s, episode=d['episode']))
 GL = threading.Lock(); ATTEMPTS = {}; SIGN_IN = dict(language=0)
+def link_episodes(p):
+    """After a video becomes public or private: the link on the previous episode. If it fails, refresh_votes tries again."""
+    s, x = os.path.basename(os.path.dirname(os.path.dirname(p))), os.path.basename(p)
+    if youtube.link_previous(p):
+        y = youtube.read_json(os.path.join(p, 'YOUTUBE.json')) or {}; m = 'The description of %s now links to %s.' if y.get('linked') else 'The link was removed from the description of %s, because %s is not public.'
+        with LOCK: append_row('events.jsonl', dict(t=time.time(), agent='app', status='done', message=m % (y['link_from'], x), series=s, episode=x))
 def refresh_votes(old):
     """Votes for episodes published in the last 30 days; returns an error or ''"""
     g = ''
@@ -202,8 +208,9 @@ def refresh_votes(old):
                 p = os.path.join(b, x); y = youtube.read_json(os.path.join(p, 'YOUTUBE.json')) or {}; z = youtube.read_json(os.path.join(p, 'VOTES.json')) or {}
                 if y.get('id') and time.time() - y.get('published_at', 0) < 30 * 86400 and time.time() - max(z.get('t', 0), ATTEMPTS.get(p, 0)) >= old:
                     ATTEMPTS[p] = time.time()
-                    try: youtube.votes(p)
-                    except youtube.Failure as e: g = str(e)
+                    for do in (youtube.votes, link_episodes):          # a private video has no votes, but its link may still have to go
+                        try: do(p)
+                        except youtube.Failure as e: g = g or str(e)
     return g
 def watcher():
     while True:
@@ -320,6 +327,9 @@ class Z(BaseHTTPRequestHandler):
                 with GL: youtube.visibility(p, wanted)
                 ATTEMPTS.pop(p, None); t = ('The video is now public.' + (' Voting can start.' if youtube.story_format(p) == 'voting' else '')) if wanted == 'public' else 'The video is private again.'
                 with LOCK: append_row('events.jsonl', dict(t=time.time(), agent='user', status='done', message=t, series=d['series'], episode=d['episode']))
+                try:
+                    with GL: link_episodes(p)
+                except youtube.Failure as x: print('Link on the previous episode:', x, flush=True); t += ' The link on the previous episode could not be changed yet.'
                 return answer(200, t)
             if r == 'refresh': return answer(200, refresh_votes(0) or 'Votes refreshed.')
             answer(400, 'Unknown action.')

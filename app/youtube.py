@@ -114,6 +114,36 @@ def video_file(ep):
     if len(v) != 1: raise Failure('The episode folder must contain exactly one mp4, and it has %d.' % len(v))
     return os.path.join(ep, v[0])
 def story_format(ep): return (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('format') or 'voting'
+def previous(ep):
+    """Name of the closest earlier episode that is on YouTube, or '' (also for a single video). Its description gets the link to this one."""
+    n = re.match(r'E(\d+)', os.path.basename(ep)); b = os.path.dirname(ep); X = []
+    if not n or story_format(ep) == 'single' or not os.path.isdir(b): return ''
+    for x in os.listdir(b):
+        m = re.match(r'E(\d+)', x)
+        if m and int(m[1]) < int(n[1]) and (read_json(os.path.join(b, x, 'YOUTUBE.json')) or {}).get('id'): X.append((int(m[1]), x))
+    return max(X)[1] if X else ''
+NEXT = 'Next episode: https://youtu.be/'
+def link_previous(ep):
+    """Keeps the first line of the previous episode's description in step: the link is there while this video is public. True if YouTube was changed.
+    Runs only when the user agreed: in the approved YOUTUBE.md, or with their click on "Make public". Everything else in the description stays."""
+    p = os.path.join(ep, 'YOUTUBE.json'); o = read_json(p) or {}; public = o.get('visibility') == 'public'; name = o.get('link_from'); done = o.get('linked')
+    if not o.get('id') or not name or bool(done) == public: return False
+    i = done or (read_json(os.path.join(os.path.dirname(ep), name, 'YOUTUBE.json')) or {}).get('id')
+    if not i: raise Failure('The previous episode is not on YouTube.')
+    v = api('GET', '/youtube/v3/videos', dict(part='snippet', id=i)).get('items') or []; changed = False
+    if v:
+        s = v[0]['snippet']; old = s.get('description', '')
+        if s.get('channelId') != (read_json(ftk()) or {}).get('channel_id'): raise Failure('The video is on another channel.')
+        new = re.sub(r'(?m)^' + re.escape(NEXT) + r'[\w-]+[ \t]*\n*', '', old) if public or NEXT + o['id'] in old else old
+        if public: new = (NEXT + o['id'] + '\n\n' + new).strip()
+        if len(new.encode()) > 5000: raise Failure('The description of the previous episode is too long for the link.')
+        if new != old:
+            t = {k: s[k] for k in ('title', 'categoryId', 'tags', 'defaultLanguage', 'defaultAudioLanguage') if k in s}      # whatever is not sent, YouTube deletes
+            api('PUT', '/youtube/v3/videos', dict(part='snippet'), dict(id=i, snippet=dict(t, description=new))); changed = True
+    elif public: raise Failure('The previous episode is no longer on the channel.')
+    if public: o['linked'] = i
+    else: o.pop('linked', None)
+    write_json(p, o); return changed
 def prepare(ep, title, description, a, b, privacy, synthetic):
     title, description, a, b = title.strip(), description.strip(), a.strip(), b.strip(); f = video_file(ep)
     if story_format(ep) == 'voting' and not (a and b): raise Failure('This series has voting: give --a and --b.')
@@ -121,7 +151,7 @@ def prepare(ep, title, description, a, b, privacy, synthetic):
     if not title or len(title) > 100 or re.search('[<>\n]', title): raise Failure('The title must have 1–100 characters, without < and >.')
     if len(description.encode()) > 5000 or re.search('[<>]', description): raise Failure('The description is too long or contains < or >.')
     if read_json(os.path.join(ep, 'YOUTUBE.json')): raise Failure('This episode has already been sent to YouTube.')
-    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f)))
+    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f), link_from=previous(ep)))
     V = dict(public='public, everyone sees it right away', unlisted='only people with the link', private='private, only you see it')
     # index.html translates these labels for the user (documentText); keep both in step
     with open(os.path.join(ep, 'YOUTUBE.md'), 'w', encoding='utf8') as g: g.write(f'''# Publishing on YouTube
@@ -133,6 +163,7 @@ Channel: **{state()['channel'] or 'not connected yet'}**
 - **Made for kids:** no
 - **Voting:** {f'A = {a}, B = {b}' if a else 'none'}
 - **File:** `{d['video_file']}`
+- **When it is public, link to it in the description of:** {d['link_from'] or 'none'}
 
 ## Title
 
@@ -173,7 +204,7 @@ def publish(ep):
                 if s in (200, 201): break
                 if s != 308: continue
             x = re.match(r'bytes=0-(\d+)', h.get('Range') or ''); pos = int(x[1]) + 1 if x else 0
-    v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time()); write_json(o, z); return z
+    v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time(), link_from=d.get('link_from', '')); write_json(o, z); return z
 def visibility(ep, wanted):
     """Called only by the app, when the user clicks and confirms. Agents have no command for it on purpose."""
     p = os.path.join(ep, 'YOUTUBE.json'); o = read_json(p) or {}; d = read_json(os.path.join(ep, 'youtube_data.json')) or {}
@@ -185,6 +216,7 @@ def visibility(ep, wanted):
     t.update(privacyStatus=wanted, selfDeclaredMadeForKids=bool(s.get('selfDeclaredMadeForKids')), containsSyntheticMedia=d.get('synthetic', 'yes') == 'yes')
     r = api('PUT', '/youtube/v3/videos', dict(part='status'), dict(id=o['id'], status=t)).get('status', {})
     if r.get('privacyStatus') == 'public': o['public_since'] = time.time()        # voting time counts from this moment
+    if wanted == 'public' and not o.get('linked'): o['link_from'] = previous(ep)        # the confirmation in the app names that episode
     o['visibility'] = r.get('privacyStatus', ''); write_json(p, o)
     if r.get('privacyStatus') != wanted: raise Failure("YouTube didn't change the visibility. Check YouTube Studio.")
     return r
