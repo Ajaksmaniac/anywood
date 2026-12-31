@@ -58,7 +58,9 @@ The setup checks what is missing, asks where to keep your stories, and asks befo
 /anywood:open
 ```
 
-This opens the app at http://localhost:3070. Click **New story**, choose the format, shape, length and genre, and send. Keep the Claude Code conversation open while the team works. Before filming you get the script to approve, unless you have let the agents work on their own.
+This opens the app at http://localhost:3070. A finished sample episode is already there, so you can look around before you install Blender or the voice. You can delete it, and bring it back from the **New story** window.
+
+To make your own, click **New story**, choose the format, shape, length and genre, and send. Keep the Claude Code conversation open while the team works. Before filming you get the script to approve, unless you have let the agents work on their own.
 
 ## Update
 
@@ -91,6 +93,8 @@ Anywood is free. If you like it, you can support its development with a donation
 ## License
 
 Copyright (C) 2026 Ajaksmaniac. Anywood is free software under the [GNU General Public License](LICENSE), version 3 or, at your option, any later version. It comes without any warranty. The videos you make with it are not covered by this license.
+
+The sample episode in `app/sample` (its story, pictures, sound and video) is not under the GPL. Copyright (C) 2026 Ajaksmaniac, all rights reserved. You may pass it on unchanged as part of Anywood.
 
 ## Third-party software
 

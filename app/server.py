@@ -2,7 +2,7 @@
 import hashlib, html, json, mimetypes, os, re, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlparse
-import deletion, paths, work, youtube
+import deletion, paths, sample, work, youtube
 H = os.path.dirname(os.path.abspath(__file__)); R = paths.WORKSPACE; SERIES = os.path.join(R, 'series'); PORT = int(os.environ.get('PORT', 3070)); DATA = paths.DATA; LOCK = threading.Lock()
 TEAM = [('writer', 'Writer', 'Writes the story'), ('editor', 'Editor', 'Looks for contradictions'), ('director', 'Director', 'Plans the shots'), ('artist3d', '3D artist', 'Builds characters and places'),
        ('animator', 'Animator', 'Animates and renders'), ('sound', 'Sound and editing', 'Voice, effects, subtitles'), ('reviewer', 'Quality check', 'Watches like a viewer')]
@@ -23,6 +23,8 @@ def events(s=None):
     """Without s: everything ever reported. With s: only that series, since the last --fresh."""
     E = rows('events.jsonl')
     if s is None: return E
+    x = sample.content(s)
+    if x: return x['events']
     E = [e for e in E if e.get('series', '') == s]; i = max([k for k, e in enumerate(E) if e.get('fresh')], default=0); return E[i:]
 def allowed(p):
     try:
@@ -85,6 +87,11 @@ def episode(p):
 def data(s):
     d = youtube.read_json(os.path.join(SERIES, s, 'series.json')) or {}; n = os.path.join(SERIES, s, 'cover.jpg')
     return dict(name=s, display_name=d.get('display_name') or s, description=d.get('description', ''), genre=d.get('genre', ''), format=d.get('format') if d.get('format') in ('voting', 'serial', 'single') else 'voting', shape='video' if d.get('shape') == 'video' else 'short', duration=d['duration'] if isinstance(d.get('duration'), int) and d['duration'] > 0 else 30, planned=d.get('episode') or 0, picture=link(n) + '&v=%d' % os.path.getmtime(n) if os.path.exists(n) else None)
+def crew():
+    """Work of all agents by (agent, story), with the recorded steps of the sample story."""
+    W = work.all_agents(paths.projects())
+    for s in filter(sample.is_sample, series_list()): W.update({(a, s): dict(steps=L, total=len(L), working=False, mtime=0) for a, L in (sample.content(s) or {}).get('steps', {}).items()})
+    return W
 def live(w): return bool(w and w['working'] and time.time() - w['mtime'] < 1800)
 def rooms(s, E, Q, W, obj):
     """State of all agents in one story, for the small studio on the home screen. Same rule as statusOf() in index.html."""
@@ -98,18 +105,18 @@ def rooms(s, E, Q, W, obj):
         O.append(dict(id=i, name=n, s=st, message=e.get('message', '')))
     return O
 def home():
-    W = work.all_agents(paths.projects()); Q = all_requests(); O = []; Y = youtube.state()
+    W = crew(); Q = all_requests(); O = []; Y = youtube.state()
     for s in series_list():
         E = events(s); ep = os.path.join(SERIES, s, 'episodes'); X = [episode(os.path.join(ep, x)) for x in sorted(os.listdir(ep)) if os.path.isdir(os.path.join(ep, x))] if os.path.isdir(ep) else []
-        d = data(s); b = [x for x in X if x.get('publication')]; A = rooms(s, E, Q, W, Y['connected'])
+        d = data(s); b = [x for x in X if x.get('publication')]; A = rooms(s, E, Q, W, Y['connected'] or sample.is_sample(s))
         d['picture'] = d['picture'] or next((x['picture'] for x in reversed(X) if x.get('picture')), None)
         d.update(episodes=[dict(name=x['name'], finished=bool(x.get('video')), visibility=(x.get('publication') or {}).get('visibility'), frame_count=x['frame_count'], total=x['total']) for x in X], publication=max(b, key=lambda x: x['publication']['published_at'])['publication'] if b else None,
                  agents=[dict(id=a['id'], name=a['name'], s=a['s']) for a in A], waiting=[dict(name=a['name'], message=a['message']) for a in A if a['s'] == 'waiting'], t=E[-1]['t'] if E else 0, latest=E[-1]['message'] if E else '')
         O.append(d)
     return dict(now=time.time(), home=sorted(O, key=lambda d: (not d['waiting'], -(d['t'] // 3600), d['name'])), requests=Q, settings=settings(), youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series') == ''][-6:])
 def state(chosen):
-    E = events(chosen); z = E[-1] if E else {}; A = []; W = work.all_agents(paths.projects()); Y = youtube.state()
-    for i, n, u in TEAM + ([PUBLISHER] if Y['connected'] else []):
+    E = events(chosen); z = E[-1] if E else {}; A = []; W = crew(); Y = youtube.state(); example = sample.is_sample(chosen)
+    for i, n, u in TEAM + ([PUBLISHER] if Y['connected'] or example else []):
         m = [e for e in E if e['agent'] == i]; d = dict(id=i, name=n, role=u); 
         if m:
             d.update(status=m[-1]['status'], message=m[-1]['message'], t=m[-1]['t'])
@@ -135,12 +142,12 @@ def state(chosen):
     K = {}
     for q in all_requests():
         if not q['decision'] and q['series'] != chosen: K[q['series']] = K.get(q['series'], 0) + 1
-    return dict(now=time.time(), series=chosen, display_name=data(chosen)['display_name'], format=data(chosen)['format'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
+    return dict(now=time.time(), series=chosen, sample=example, display_name=data(chosen)['display_name'], format=data(chosen)['format'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
 
 def sequel(s):
     """The user's rule: after how many votes or hours work on the next episode starts, and how far it has got. Returns None for a single video."""
     f = data(s)
-    if f['format'] == 'single': return None
+    if f['format'] == 'single' or sample.is_sample(s): return None
     pr = (settings().get('sequel') or {}).get(s) or {}; b = os.path.join(SERIES, s, 'episodes'); gl = f['format'] == 'voting'
     d = dict(votes_needed=pr.get('votes_needed', 0) if gl else 0, hours=pr.get('hours', 0), code='absent'); X = []; highest = 0
     for x in os.listdir(b) if os.path.isdir(b) else []:
@@ -185,6 +192,7 @@ def refresh_votes(old):
     with GL:
         if not youtube.state()['connected']: return "YouTube isn't connected."
         for s in series_list():
+            if sample.is_sample(s): continue
             b = os.path.join(SERIES, s, 'episodes')
             for x in os.listdir(b) if os.path.isdir(b) else []:
                 p = os.path.join(b, x); y = youtube.read_json(os.path.join(p, 'YOUTUBE.json')) or {}; z = youtube.read_json(os.path.join(p, 'VOTES.json')) or {}
@@ -228,7 +236,7 @@ class Z(BaseHTTPRequestHandler):
                 except (youtube.Failure, KeyError) as x: t = str(x)
                 return self.send(('<!doctype html><meta charset=utf-8><title>Anywood</title><body style="font:20px/1.5 Segoe UI;background:#1b2a33;color:#ece7da;padding:15vh 10vw">' + '<p id=t>' + html.escape(t) + '</p><script src=/languages.js></script><script>const p=document.getElementById("t"),r=TEXTS.find(r=>r[0]===p.textContent);if(r)p.textContent=r[%d]</script>' % SIGN_IN['language']).encode(), 'text/html; charset=utf-8', h={'Referrer-Policy': 'no-referrer'})
             if u.path == '/api/work':
-                q = parse_qs(u.query); w = work.all_agents(paths.projects()).get((q.get('agent', [''])[0], q.get('s', [''])[0])) or dict(steps=[], total=0, working=False)
+                q = parse_qs(u.query); w = crew().get((q.get('agent', [''])[0], q.get('s', [''])[0])) or dict(steps=[], total=0, working=False)
                 return self.send(json.dumps(dict(now=time.time(), steps=w['steps'][-80:], total=w['total'], working=w['working']), ensure_ascii=False).encode(), 'application/json; charset=utf-8')
             if u.path == '/api/picture':
                 s = work.picture(parse_qs(u.query).get('id', [''])[0])
@@ -243,15 +251,22 @@ class Z(BaseHTTPRequestHandler):
         def answer(k, p): self.send(json.dumps(dict(message=p), ensure_ascii=False).encode(), J, k)
         if n > 40000: self.close_connection = True; return answer(413, 'The comment is too long.')
         body = self.rfile.read(n)
-        if host.split(':')[0] not in ('localhost', '127.0.0.1') or h.get('Origin') != 'http://' + host or not h.get('Content-Type', '').startswith('application/json') or self.path not in ('/api/decision', '/api/youtube', '/api/message', '/api/settings', '/api/delete_story', '/api/restore_story'): return answer(403, 'Not allowed.')
+        if host.split(':')[0] not in ('localhost', '127.0.0.1') or h.get('Origin') != 'http://' + host or not h.get('Content-Type', '').startswith('application/json') or self.path not in ('/api/decision', '/api/youtube', '/api/message', '/api/settings', '/api/sample', '/api/delete_story', '/api/restore_story'): return answer(403, 'Not allowed.')
         if self.path == '/api/message':
             try: d = json.loads(body); a = d['agent']; t = str(d['text']).strip()
             except (ValueError, KeyError, TypeError): return answer(400, 'Invalid request.')
             ser = d.get('series', '')
             if ser != '' and ser not in series_list(): return answer(400, "That story doesn't exist.")
+            if sample.is_sample(ser): return answer(400, 'This is a sample. Agents do not work on it.')
             if a not in ['producer', PUBLISHER[0]] + [x[0] for x in TEAM] or not t or len(t) > 4000: return answer(400, 'The message must have 1–4000 characters.')
             with LOCK: append_row('messages.jsonl', dict(id=os.urandom(4).hex(), t=time.time(), agent=a, text=t, series=ser))
             return answer(200, 'Sent.')
+        if self.path == '/api/sample':
+            try:
+                with LOCK: k = sample.add()
+            except FileExistsError: return answer(409, 'The sample story is already here.')
+            except OSError as x: print('Sample story:', x, flush=True); return answer(500, 'The sample story could not be added.')
+            return self.send(json.dumps(dict(message='', id=k)).encode(), J)
         if self.path in ('/api/delete_story', '/api/restore_story'):
             b = self.path == '/api/delete_story'
             try: k = json.loads(body)['series' if b else 'id']
@@ -271,7 +286,7 @@ class Z(BaseHTTPRequestHandler):
             except (ValueError, AttributeError): d = {}; v = None
             if isinstance(d.get('sequel'), dict):
                 q = d['sequel']; s, g, h2 = q.get('series'), q.get('votes_needed'), q.get('hours')
-                if s not in series_list() or data(s)['format'] == 'single': return answer(400, "That story doesn't exist.")
+                if s not in series_list() or data(s)['format'] == 'single' or sample.is_sample(s): return answer(400, "That story doesn't exist.")
                 if type(g) is not int or type(h2) is not int or not 0 <= g <= 100000 or not 0 <= h2 <= 720: return answer(400, 'Enter 1 to 100000 votes and at most 30 days.')
                 with LOCK: p = settings(); p['sequel'] = dict(p.get('sequel') or {}, **{s: dict(votes_needed=g, hours=h2, t=time.time())}); youtube.write_json(os.path.join(DATA, 'settings.json'), p)
                 return answer(200, 'Saved.')
@@ -296,6 +311,7 @@ class Z(BaseHTTPRequestHandler):
             if r == 'signout': return answer(200, 'Disconnected.' if youtube.sign_out() else "The sign-in was removed here, but Google didn't confirm it. Remove access at myaccount.google.com/permissions too.")
             if r == 'visibility':
                 p = os.path.realpath(os.path.join(SERIES, str(d['series']), 'episodes', str(d['episode']))); wanted = d['wanted']
+                if sample.is_sample(str(d['series'])): return answer(400, 'This is a sample. Agents do not work on it.')
                 if os.path.dirname(os.path.dirname(os.path.dirname(p))) != os.path.realpath(SERIES) or (youtube.read_json(os.path.join(p, 'YOUTUBE.json')) or {}).get('id') != d['id']: return answer(409, 'The video has changed in the meantime. Refresh the page.')
                 with GL: youtube.visibility(p, wanted)
                 ATTEMPTS.pop(p, None); t = ('The video is now public.' + (' Voting can start.' if youtube.story_format(p) == 'voting' else '')) if wanted == 'public' else 'The video is private again.'
@@ -327,6 +343,9 @@ if __name__ == '__main__':
     try: s = Srv(('127.0.0.1', PORT), Z)
     except OSError: print('The app is already running:', url); '--open' in sys.argv and webbrowser.open(url); sys.exit()
     paths.save(program=paths.PROGRAM)
+    if os.path.isdir(SERIES) and not os.listdir(SERIES) and not rows('events.jsonl') and not settings().get('sample_shown'):             # a new user gets the sample story once
+        try: sample.add(); youtube.write_json(os.path.join(DATA, 'settings.json'), dict(settings(), sample_shown=True))
+        except OSError as x: print('Sample story:', x, flush=True)
     print('The app is running at', url, '- close this window to stop it.', flush=True)
     if '--open' in sys.argv: webbrowser.open(url)
     threading.Thread(target=watcher, daemon=True).start(); threading.Thread(target=mover, daemon=True).start()

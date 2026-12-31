@@ -27,6 +27,8 @@ for l in h[h.index("document.getElementById('langSelect').onchange"):].split('\n
 for f in ('server.py', 'youtube.py'):
     for a, b in re.findall(r"""(?:answer\(\d+, |return )(?:'([A-Z][^']*\.)'|"([A-Z][^"]*\.)")""", read(f)):
         if (a or b) not in K: g.append('No translation (%s): %s' % (f, a or b))
+for e in json.loads(read('sample/sample.json'))['events']:
+    if e['message'] not in K: g.append('No translation (sample): ' + e['message'])
 for f in sorted(os.listdir(H)):
     if f.endswith(('.py', '.js', '.html')) and f not in ('languages.js', 'check_languages.py'):
         g += ['Serbian text in the code (%s:%d)' % (f, i) for i, l in enumerate(read(f).split('\n'), 1) if re.search(LETTERS, l)]

@@ -1,0 +1,299 @@
+{
+ "events": [
+  {
+   "ago": 18000,
+   "agent": "producer",
+   "status": "working",
+   "message": "Starting episode 1"
+  },
+  {
+   "ago": 17520,
+   "agent": "writer",
+   "status": "done",
+   "message": "The story is written: one change and one clear choice",
+   "file": "STORY.md"
+  },
+  {
+   "ago": 16800,
+   "agent": "editor",
+   "status": "returned",
+   "message": "It was not clear that he is standing outside his own door"
+  },
+  {
+   "ago": 16080,
+   "agent": "writer",
+   "status": "done",
+   "message": "The open door and the bell are now shown at the start",
+   "file": "STORY.md"
+  },
+  {
+   "ago": 15600,
+   "agent": "editor",
+   "status": "done",
+   "message": "The story passed the logic check"
+  },
+  {
+   "ago": 15300,
+   "agent": "user",
+   "status": "done",
+   "message": "You approved the script"
+  },
+  {
+   "ago": 14100,
+   "agent": "director",
+   "status": "done",
+   "message": "The shooting plan is ready: 7 shots, 720 frames",
+   "file": "episodes/E01/SHOTS.md"
+  },
+  {
+   "ago": 11400,
+   "agent": "artist3d",
+   "status": "done",
+   "message": "The hallway, the apartment, the door and the neighbor are ready"
+  },
+  {
+   "ago": 7200,
+   "agent": "animator",
+   "status": "done",
+   "message": "All 720 frames are rendered and checked",
+   "file": "episodes/E01/preview.jpg"
+  },
+  {
+   "ago": 6300,
+   "agent": "sound",
+   "status": "done",
+   "message": "The voice, the doorbell, the subtitles and the final edit are ready",
+   "file": "episodes/E01/E01_The_Doorbell.mp4"
+  },
+  {
+   "ago": 5400,
+   "agent": "reviewer",
+   "status": "done",
+   "message": "The video passed: the story is clear even without sound",
+   "file": "episodes/E01/REVIEW.md"
+  },
+  {
+   "ago": 4200,
+   "agent": "publisher",
+   "status": "done",
+   "message": "The video is on YouTube and the votes are being counted",
+   "file": "episodes/E01/POST.md"
+  },
+  {
+   "ago": 3600,
+   "agent": "producer",
+   "status": "done",
+   "message": "Episode 1 is finished. The audience is choosing what happens next"
+  }
+ ],
+ "steps": {
+  "writer": [
+   {
+    "kind": "writes",
+    "title": "STORY.md",
+    "lasts": 95,
+    "text": "The narrator wants to catch whoever rings his bell. By the end he knows who it is, and she is at his door."
+   },
+   {
+    "kind": "delivers",
+    "title": "Report to the producer",
+    "lasts": 3,
+    "text": "Episode 1 is ready for the logic check."
+   },
+   {
+    "kind": "modifies",
+    "title": "STORY.md",
+    "lasts": 40,
+    "text": "The camera passes over the open door and the doorbell in the first seconds, so it is clear that he is outside."
+   }
+  ],
+  "editor": [
+   {
+    "kind": "reads",
+    "title": "STORY.md",
+    "lasts": 12
+   },
+   {
+    "kind": "says",
+    "title": "Where is the narrator standing?",
+    "lasts": 0,
+    "text": "The viewer cannot tell whether he is inside or outside. Without that, locking the door means nothing."
+   },
+   {
+    "kind": "writes",
+    "title": "LOGIC_CHECK.md",
+    "lasts": 30,
+    "text": "RETURNED: show the open door and the bell before the light goes out."
+   },
+   {
+    "kind": "reads",
+    "title": "STORY.md",
+    "lasts": 10
+   },
+   {
+    "kind": "delivers",
+    "title": "Report to the producer",
+    "lasts": 3,
+    "text": "PASSED. One change, one clear choice, 30 seconds."
+   }
+  ],
+  "director": [
+   {
+    "kind": "reads",
+    "title": "STORY.md",
+    "lasts": 9
+   },
+   {
+    "kind": "runs",
+    "title": "Measure the hallway in the 3D scene",
+    "lasts": 14
+   },
+   {
+    "kind": "runs",
+    "title": "Render a rough sketch of every shot",
+    "lasts": 35
+   },
+   {
+    "kind": "writes",
+    "title": "SHOTS.md",
+    "lasts": 120,
+    "text": "Frames 1–508 are one continuous phone shot, without a cut."
+   }
+  ],
+  "artist3d": [
+   {
+    "kind": "reads",
+    "title": "SHOTS.md",
+    "lasts": 8
+   },
+   {
+    "kind": "writes",
+    "title": "hallway.py",
+    "lasts": 140,
+    "text": "The hallway of an old building: a window at one end, stairs at the other, doors on both sides."
+   },
+   {
+    "kind": "writes",
+    "title": "neighbor.py",
+    "lasts": 160,
+    "text": "A thin woman in a long dress. Her head is always tilted to the same side."
+   },
+   {
+    "kind": "runs",
+    "title": "Render the models from four sides",
+    "lasts": 50
+   },
+   {
+    "kind": "modifies",
+    "title": "hallway.py",
+    "lasts": 35,
+    "text": "The lamp is weaker, so the silhouette stands out against the window."
+   }
+  ],
+  "animator": [
+   {
+    "kind": "reads",
+    "title": "SHOTS.md",
+    "lasts": 7
+   },
+   {
+    "kind": "writes",
+    "title": "scene_e01.py",
+    "lasts": 180,
+    "text": "Camera, lights and poses, with the same frame numbers as in the shooting plan."
+   },
+   {
+    "kind": "runs",
+    "title": "Render one test frame of every shot",
+    "lasts": 70
+   },
+   {
+    "kind": "says",
+    "title": "The lock is too dark in frame 456",
+    "lasts": 0,
+    "text": "I am making only that light stronger, so the rest of the picture stays the same."
+   },
+   {
+    "kind": "modifies",
+    "title": "scene_e01.py",
+    "lasts": 20
+   },
+   {
+    "kind": "runs",
+    "title": "Render all 720 frames",
+    "lasts": 2100
+   }
+  ],
+  "sound": [
+   {
+    "kind": "writes",
+    "title": "speech_e01.py",
+    "lasts": 30,
+    "text": "Every night at 3:07, someone rings my doorbell."
+   },
+   {
+    "kind": "runs",
+    "title": "Make the voice and measure how long it lasts",
+    "lasts": 45
+   },
+   {
+    "kind": "writes",
+    "title": "sound_e01.py",
+    "lasts": 90,
+    "text": "The hum of the lamp, footsteps, the lock and the doorbell."
+   },
+   {
+    "kind": "modifies",
+    "title": "sound_e01.py",
+    "lasts": 30,
+    "text": "Less echo in the hallway, so the words are clear."
+   },
+   {
+    "kind": "runs",
+    "title": "Assemble the final video",
+    "lasts": 80
+   }
+  ],
+  "reviewer": [
+   {
+    "kind": "reads",
+    "title": "E01_The_Doorbell.mp4",
+    "lasts": 60
+   },
+   {
+    "kind": "writes",
+    "title": "REVIEW.md",
+    "lasts": 40,
+    "text": "First without the script: what does someone seeing this for the first time understand?"
+   },
+   {
+    "kind": "reads",
+    "title": "STORY.md",
+    "lasts": 9
+   },
+   {
+    "kind": "runs",
+    "title": "Measure the picture, the sound and the length",
+    "lasts": 25
+   }
+  ],
+  "publisher": [
+   {
+    "kind": "writes",
+    "title": "YOUTUBE.md",
+    "lasts": 20,
+    "text": "The title, the description and the choice, for you to approve before anything is sent."
+   },
+   {
+    "kind": "runs",
+    "title": "Upload the video as private",
+    "lasts": 60
+   },
+   {
+    "kind": "runs",
+    "title": "Count the votes from the comments",
+    "lasts": 4
+   }
+  ]
+ }
+}

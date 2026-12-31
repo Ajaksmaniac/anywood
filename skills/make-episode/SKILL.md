@@ -108,6 +108,8 @@ The app opens on a home screen with all series, and each has its own studio with
 - A `SERIES NEW / not chosen` message that starts with "New story." is a request from the home screen: Format, Shape, Length (the duration in seconds), Genre and Idea. The app always writes these labels in English, so talk to the user in the language they use elsewhere. Choose whatever is not given. Create `series/<name>/`, write `series.json` at once and start the writer, then the editor. Filming waits for approval of the story by the rules above. Answer the message with `listen.py delivered`.
 - `series/<name>/series.json`: `{"display_name": "Night Bell", "format": "voting", "shape": "short", "duration": 30, "genre": "Horror", "description": "one or two sentences without the ending, in the user's language", "episode": 7}`. `format` is `voting` (a series with voting), `serial` (a series without voting) or `single` (one video, `episode` is 1), written exactly as the user chose. The same goes for `shape` (`short` or `video`) and `duration` (whole seconds of one episode). Give every agent the shape, duration and frame count in its task. Make `cover.jpg` (540x960) from the best frame of the first episode, without text. Until it exists, the newest frame is shown.
 
+A story whose folder contains `sample.json` is the finished sample that shows a new user around. Never work on it, never change it and do not use it as a source for new stories.
+
 ## Tracking
 
 The app shows only what is reported through `app/report.py`. At the start of an episode:

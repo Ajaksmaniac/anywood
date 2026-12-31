@@ -12,7 +12,7 @@ This repository is the **Anywood** plugin for Claude Code: a team of agents that
 ```
 .claude-plugin/               plugin and marketplace descriptions
 agents/  skills/              the team and what it knows
-app/                          server.py (app), report.py and listen.py (agents <-> app), render.py (render queue), deletion.py, youtube.py, work.py, paths.py
+app/                          server.py (app), report.py and listen.py (agents <-> app), render.py (render queue), deletion.py, sample.py + sample/ (finished story for a new user), youtube.py, work.py, paths.py
   index.html city.js          interface; the home screen is a city where every story is a company
   themes.js                   looks of that city (Hollywood, Bollywood, Pyrawood); how a theme is made is at the top of the file
   languages.js                translations into 6 languages
