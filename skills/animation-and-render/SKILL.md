@@ -28,6 +28,7 @@ Start from `${CLAUDE_PLUGIN_ROOT}/tools/blender/example/scene_e01.py` (scene) an
   If it prints `WAITING FOR THE RENDER`, report that you are waiting for another story's render and leave it running. Do not stop the other story's render. Test frames go straight through Blender, without the queue.
 - Bake the geometry first; without it every frame takes noticeably longer.
 - Finished frames are skipped. After an interruption delete the last frame, and after a scene change delete the frames it affects.
+- If pictures repeat in the video, so there are fewer of them than video frames, write how many pictures have to be rendered to `render.total` in the episode folder before the full render, just the number. The app shows progress by it.
 - When the render is done, create an empty file `render.done`.
 
 ## Common mistakes

@@ -152,6 +152,7 @@ const TEXTS=[
 ["No episodes made yet.", "Još nema snimljenih epizoda.", "Noch keine Folgen gedreht.", "Aún no hay episodios hechos.", "Готовых серий пока нет.", "Ancora nessun episodio girato."],
 ["Latest frame", "Najnoviji kadar", "Neuestes Bild", "Último fotograma", "Последний кадр", "Ultimo fotogramma"],
 ["Frames appear here as soon as the animator starts rendering.", "Ovde se pojavljuju kadrovi čim animator počne render.", "Hier erscheinen die Bilder, sobald der Animator rendert.", "Los fotogramas aparecen aquí en cuanto el animador empieza el render.", "Кадры появятся здесь, как только аниматор начнёт рендер.", "I fotogrammi appaiono qui appena l'animatore avvia il rendering."],
+["The render is finished. Next: sound and editing.", "Render je gotov. Sledi zvuk i montaža.", "Das Rendern ist fertig. Als Nächstes: Ton und Schnitt.", "El render ha terminado. Ahora: sonido y montaje.", "Рендер готов. Дальше: звук и монтаж.", "Il rendering è finito. Ora: suono e montaggio."],
 ["Render: {0} of {1} frames", "Render: {0} od {1} kadrova", "Render: {0} von {1} Bildern", "Render: {0} de {1} fotogramas", "Рендер: {0} из {1} кадров", "Rendering: {0} di {1} fotogrammi"],
 [", paused right now", ", trenutno stoji", ", steht gerade", ", ahora detenido", ", сейчас стоит", ", ora fermo"],
 ["Documents", "Dokumenti", "Dokumente", "Documentos", "Документы", "Documenti"],

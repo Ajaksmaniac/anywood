@@ -75,10 +75,14 @@ def single(e):
     if f and f.lower().endswith('.md'): f = None
     o = [x for x in decisions() if x['request'] == e['t']]; subject = e.get('subject') or ('next step' if q else e['message'][:80])
     return dict(id=e['t'], agent=e['agent'], message=e['message'], subject=subject, yes=e.get('yes') or '', no=e.get('no') or [], is_public=report_public(e.get('approval'), subject), url=link(q) if q else None, display_name=os.path.basename(q) if q else '', fingerprint=fingerprint(q) if q else '', video=v, attachment=link(f) + '&v=%d' % os.path.getmtime(f) if f else None, decision=o[-1] if o else None, listening=listening())
+def picture_total(p, duration):
+    """How many pictures the render needs: the number the animator wrote to render.total, because pictures may repeat, otherwise one per video frame."""
+    t = text(os.path.join(p, 'render.total')).strip(); return int(t) if re.fullmatch('[1-9][0-9]{0,6}', t) else duration * 24
 def episode(p):
     fr = max((os.path.join(p, x) for x in ('frames', 'final_frames')), key=lambda x: os.path.getmtime(x) if os.path.isdir(x) else 0); k = sorted(f for f in os.listdir(fr) if f.endswith('.png')) if os.path.isdir(fr) else []
-    v = sorted(f for f in os.listdir(p) if f.endswith('.mp4')); d = dict(name=os.path.basename(p), frame_count=len(k), total=data(os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(p)))))['duration'] * 24, render_done=os.path.exists(os.path.join(p, 'render.done')))
-    if len(k) > 1: x = os.path.join(fr, k[-2]); d['picture'] = link(x); d['recent'] = time.time() - os.path.getmtime(x) < 90      # the one before last: the last may still be being written
+    v = sorted(f for f in os.listdir(p) if f.endswith('.mp4')); d = dict(name=os.path.basename(p), frame_count=len(k), total=picture_total(p, data(os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(p)))))['duration']))
+    x = os.path.join(p, 'render.done'); d['render_done'] = os.path.exists(x) and (len(k) >= d['total'] or os.path.getmtime(x) >= os.path.getmtime(fr) if os.path.isdir(fr) else True)      # pictures changed after render.done: it is rendering again
+    if len(k) > 1: x = os.path.join(fr, k[-2]); d['picture'] = link(x); d['recent'] = time.time() - os.path.getmtime(fr) < 90      # the one before last: the last may still be being written
     if v: x = os.path.join(p, v[-1]); d['video'] = link(x) + '&v=%d' % os.path.getmtime(x)
     d['docs'] = [dict(name=f[:-3], url=link(os.path.join(p, f))) for f in ('SHOTS.md', 'REVIEW.md', 'POST.md', 'YOUTUBE.md', 'REPLIES.md') if os.path.exists(os.path.join(p, f))]
     y = youtube.read_json(os.path.join(p, 'YOUTUBE.json'))
