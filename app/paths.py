@@ -9,12 +9,20 @@ def config():
         with open(CONFIG, encoding='utf8') as f: d = json.load(f)
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError): return {}
+def write_json(p, d):
+    """The new content reaches the disk before it replaces the old file, so a power cut leaves the old or the new version, never an empty one."""
+    os.makedirs(os.path.dirname(os.path.abspath(p)), exist_ok=True); t = '%s.%d.fresh' % (p, os.getpid())
+    with open(t, 'w', encoding='utf8') as f: json.dump(d, f, ensure_ascii=False, indent=1); f.flush(); os.fsync(f.fileno())
+    os.replace(t, p)
+def append_row(p, d):
+    """One row at the end of a .jsonl file. If a power cut left the last row unfinished, the new one starts on its own line."""
+    with open(p, 'ab+') as f:
+        n = f.seek(0, 2); f.seek(max(0, n - 1)); cut = n and f.read(1) != b'\n'
+        f.write((b'\n' if cut else b'') + json.dumps(d, ensure_ascii=False).encode('utf8') + b'\n'); f.flush(); os.fsync(f.fileno())
 def save(**k):
     d = config()
     if all(d.get(a) == b for a, b in k.items()): return
-    d.update(k); os.makedirs(os.path.dirname(os.path.abspath(CONFIG)), exist_ok=True); t = '%s.%d' % (CONFIG, os.getpid())
-    with open(t, 'w', encoding='utf8') as f: json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(t, CONFIG)
+    d.update(k); write_json(CONFIG, d)
 def workspace():
     """Workspace: the variable, then the setting, then the program folder if stories are already in it, then ~/Anywood."""
     p = os.environ.get('ANYWOOD_HOME') or config().get('workspace')
@@ -45,7 +53,7 @@ def note_project():
     d = os.getcwd()
     while d not in projects():
         if os.path.isdir(transcripts(d)):
-            with open(os.path.join(DATA, 'projects.json'), 'w', encoding='utf8') as f: json.dump(projects()[1:] + [d], f, ensure_ascii=False)
+            write_json(os.path.join(DATA, 'projects.json'), projects()[1:] + [d])
             return
         if os.path.dirname(d) == d: return
         d = os.path.dirname(d)

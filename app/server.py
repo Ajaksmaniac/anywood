@@ -36,13 +36,13 @@ def fingerprint(p):
 def decisions():
     O = []
     for l in text(os.path.join(DATA, 'decisions.jsonl')).splitlines():
-        try: O.append(json.loads(l))
+        try: O.append(json.loads(l.strip('\0')))
         except ValueError: pass
     return O
 def rows(name):
     O = []
     for l in text(os.path.join(DATA, name)).splitlines():
-        try: O.append(json.loads(l))
+        try: O.append(json.loads(l.strip('\0')))
         except ValueError: pass
     return O
 def messages():
@@ -52,7 +52,7 @@ def messages():
     return [dict(p, status=s.get(p['id'], {}).get('status', 'sent'), reply=s.get(p['id'], {}).get('reply', '')) for p in rows('messages.jsonl')]
 def append_row(name, d):
     os.makedirs(DATA, exist_ok=True)
-    with open(os.path.join(DATA, name), 'a', encoding='utf8') as f: f.write(json.dumps(d, ensure_ascii=False) + '\n')
+    paths.append_row(os.path.join(DATA, name), d)
 def mark(i, status, reply=''): append_row('messages_status.jsonl', dict(id=i, t=time.time(), status=status, reply=reply))
 def listening():
     try: return time.time() - os.path.getmtime(os.path.join(DATA, 'listening')) < 15
@@ -301,7 +301,7 @@ class Z(BaseHTTPRequestHandler):
             if not z: return answer(409, 'This request is no longer active.')
             if z['decision']: return answer(409, 'The decision has already been sent.')
             if z['fingerprint'] != d.get('fingerprint'): return answer(409, 'The story has changed in the meantime. Close it and open it again.')
-            with open(os.path.join(DATA, 'decisions.jsonl'), 'a', encoding='utf8') as f: f.write(json.dumps(dict(t=time.time(), request=z['id'], decision=od, comment=note, subject=z['subject'], fingerprint=z['fingerprint']), ensure_ascii=False) + '\n')
+            append_row('decisions.jsonl', dict(t=time.time(), request=z['id'], decision=od, comment=note, subject=z['subject'], fingerprint=z['fingerprint']))
         answer(200, 'Sent.')
     def youtube_action(self, body, answer):
         try:

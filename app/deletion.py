@@ -13,9 +13,7 @@ def load():
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError): return {}
 def save(d):
-    os.makedirs(paths.DATA, exist_ok=True); t = F + '.fresh'
-    with open(t, 'w', encoding='utf8') as f: json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(t, F)
+    paths.write_json(F, d)
 def is_deleted(s, D=None):
     """True while the name belongs to a deleted story. A series.json made after the folder moved away means a new story with the same name."""
     d = (load() if D is None else D).get(s)

@@ -20,10 +20,7 @@ def read_json(p, z=None):
     try:
         with open(p, encoding='utf8') as f: return json.load(f)
     except (OSError, ValueError): return z
-def write_json(p, d):
-    os.makedirs(os.path.dirname(p), exist_ok=True); t = p + '.fresh'
-    with open(t, 'w', encoding='utf8') as f: json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(t, p)
+write_json = paths.write_json
 def sha(p):
     h = hashlib.sha256()
     with open(p, 'rb') as f:
@@ -156,7 +153,7 @@ def publish(ep):
     if sha(f) != d['fingerprint']: raise Failure('The video was changed after the approval.')
     with open(m, encoding='utf8') as g:
         if 'Channel: **%s**' % state()['channel'] not in g.read(): raise Failure('Another channel was approved. Prepare again.')
-    if read_json(o): raise Failure('The episode has already been sent, or the upload was interrupted. Check YouTube Studio.')
+    if os.path.exists(o): raise Failure('The episode has already been sent, or the upload was interrupted. Check YouTube Studio.')
     n = os.path.getsize(f); body = dict(snippet=dict(title=d['title'], description=d['description'], categoryId='1', defaultLanguage='en', defaultAudioLanguage='en'), status=dict(privacyStatus=d['visibility'], selfDeclaredMadeForKids=False, containsSyntheticMedia=d['synthetic'] == 'yes'))
     s, h, r = http_request(API + '/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', json.dumps(body).encode(), {'Authorization': 'Bearer ' + access(), 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Length': str(n), 'X-Upload-Content-Type': 'video/mp4'}, 'POST')
     if s != 200 or not h.get('Location'): raise Failure('YouTube did not accept the upload (%d): %s' % (s, r[:300].decode('utf8', 'replace')))

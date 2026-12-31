@@ -39,5 +39,5 @@ if (a.approval or a.yes) and solo and not a.required and not IS_PUBLIC:
     a.approval = a.yes = None; print('AUTONOMOUS MODE is on: do not wait for the user, continue with the step.')
 if a.approval: e['approval'] = paths.find(a.approval).replace('\\', '/'); e['subject'] = a.subject
 if a.yes: e['yes'] = a.yes; e['no'] = a.no; e['subject'] = a.subject
-with open(F, 'a', encoding='utf8') as f: f.write(json.dumps(e, ensure_ascii=False) + '\n')
+paths.append_row(F, e)
 print('reported')
