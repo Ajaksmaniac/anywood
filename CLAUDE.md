@@ -15,6 +15,7 @@ agents/  skills/              the team and what it knows
 app/                          server.py (app), report.py and listen.py (agents <-> app), render.py (render queue), deletion.py, sample.py + sample/ (finished story for a new user), youtube.py, work.py, paths.py
   index.html city.js          interface; the home screen is a city where every story is a company
   themes.js                   looks of that city (Hollywood, Bollywood, Pyrawood); how a theme is made is at the top of the file
+  guide.js                    the guide for a new user: one step for every part of the screen; update it when that part changes
   languages.js                translations into 6 languages
 tools/                        setup.py, speech (Kokoro) and starting Blender scripts
 ```

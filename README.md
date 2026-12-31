@@ -58,7 +58,7 @@ The setup checks what is missing, asks where to keep your stories, and asks befo
 /anywood:open
 ```
 
-This opens the app at http://localhost:3070. A finished sample episode is already there, so you can look around before you install Blender or the voice. You can delete it, and bring it back from the **New story** window.
+This opens the app at http://localhost:3070. A finished sample episode is already there, so you can look around before you install Blender or the voice. A short guide opens the first time and explains every part of the screen; the **Guide** button opens it again. You can delete it, and bring it back from the **New story** window.
 
 To make your own, click **New story**, choose the format, shape, length and genre, and send. Keep the Claude Code conversation open while the team works. Before filming you get the script to approve, unless you have let the agents work on their own.
 

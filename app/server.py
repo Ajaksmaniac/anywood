@@ -237,7 +237,7 @@ class Z(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             if u.path == '/': return self.send(text(os.path.join(H, 'index.html')).encode(), 'text/html; charset=utf-8')
-            if u.path in ('/languages.js', '/city.js', '/themes.js'): return self.send(text(os.path.join(H, u.path[1:])).encode(), 'text/javascript; charset=utf-8')
+            if u.path in ('/languages.js', '/city.js', '/themes.js', '/guide.js'): return self.send(text(os.path.join(H, u.path[1:])).encode(), 'text/javascript; charset=utf-8')
             if u.path == '/api/state':
                 s = parse_qs(u.query).get('s', [None])[0]
                 if s is not None and s not in series_list(): return self.send(b'{}', 'application/json', 404)

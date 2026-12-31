@@ -12,7 +12,7 @@ for r in R:
     elif any(marks(x) != marks(r[0]) for x in r): g.append('Different marks: ' + r[0])
     if re.search(LETTERS, r[0]): g.append('The first column must be English: ' + r[0])
 used = lambda t: [x.replace("\\'", "'") for x in t]
-for k in used(re.findall(r"_t\('((?:[^'\\]|\\.)*)'", h)):
+for k in used(re.findall(r"_t\('((?:[^'\\]|\\.)*)'", h + read('guide.js'))):
     if k not in K: g.append('No translation: ' + k)
 page = h[h.index('</style>'):h.index('<script>\n')]; plain = re.sub(r'<li data-t>.*?</li>', '', page)
 for k in re.findall(r'<li data-t>(.*?)</li>', page): k = re.sub(r'<a [^>]*>', '<a>', k); k in K or g.append('No translation (page): ' + k)
