@@ -5,6 +5,7 @@
   python youtube.py publish <episode_folder>            # only after YOUTUBE.md is approved in the app
   python youtube.py titles <series_folder> --title "..."   # one shared title for all published episodes, makes TITLES.md
   python youtube.py apply-titles <series_folder>   # only after TITLES.md is approved in the app
+  python youtube.py set-thumbnail <episode_folder>   # new picture for a video that is already on YouTube, only after the user approved thumbnail.jpg in the app
   python youtube.py votes <episode_folder>
   python youtube.py replies <episode_folder> replies.json   # [{"id": "...", "reply": "..."}], makes REPLIES.md
   python youtube.py send-replies <episode_folder>  # only after REPLIES.md is approved in the app
@@ -231,11 +232,39 @@ def publish(ep):
     v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time(), link_from=d.get('link_from', '')); write_json(o, z)
     if d.get('video_title'): share_title(os.path.join(ep, '..', '..'), d['video_title'])
     if cover:      # the video is already up, so a refused picture must not look like a failed upload
-        with open(cover, 'rb') as g: b = g.read()
-        try: s, _, r = http_request(API + '/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + urllib.parse.quote(v['id']), b, {'Authorization': 'Bearer ' + access(), 'Content-Type': 'image/jpeg'}, 'POST', 120)
-        except Failure: s = 0
-        z['thumbnail'] = 'set' if s == 200 else 'refused'; write_json(o, z)
+        try: bad = send_cover(v['id'], cover)
+        except Failure: bad = True
+        z['thumbnail'] = 'refused' if bad else 'set'; write_json(o, z)
     return z
+def send_cover(i, cover):
+    """Returns '' when YouTube took the picture, otherwise its reason."""
+    with open(cover, 'rb') as g: b = g.read()
+    s, _, r = http_request(API + '/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + urllib.parse.quote(i), b, {'Authorization': 'Bearer ' + access(), 'Content-Type': 'image/jpeg'}, 'POST', 120)
+    if s == 200: return ''
+    try: return (json.loads(r).get('error') or {}).get('message') or str(s)
+    except (ValueError, AttributeError): return str(s)
+def picture_approved(p):
+    """The last question about exactly this picture was answered with yes, and the file has not changed since."""
+    def rows(n):
+        try:
+            with open(os.path.join(DATA, n), encoding='utf8') as f:
+                for l in f:
+                    try: yield json.loads(l)
+                    except ValueError: pass
+        except OSError: return
+    same = lambda a: os.path.normcase(os.path.abspath(a or '.')) == os.path.normcase(os.path.abspath(p))
+    q = [e['t'] for e in rows('events.jsonl') if e.get('agent') == 'thumbnail' and e.get('status') == 'waiting' and same(e.get('file'))]
+    o = [d for d in rows('decisions.jsonl') if q and d.get('request') == q[-1]]
+    if not o or o[-1].get('decision') != 'approved' or os.path.getmtime(p) > q[-1]: raise Failure('The user has not approved this version: %s' % os.path.basename(p))
+def set_thumbnail(ep):
+    o = os.path.join(ep, 'YOUTUBE.json'); z = read_json(o) or {}; p = thumbnail(ep)
+    if not z.get('id'): raise Failure("The video isn't on YouTube.")
+    if not p: raise Failure('There is no thumbnail.jpg, or the video is a Short, which has no custom thumbnail.')
+    picture_approved(p); v = api('GET', '/youtube/v3/videos', dict(part='snippet', id=z['id'])).get('items') or []
+    if not v: raise Failure('The video is no longer on the channel.')
+    if v[0]['snippet'].get('channelId') != (read_json(ftk()) or {}).get('channel_id'): raise Failure('The video is on another channel.')
+    bad = send_cover(z['id'], p); write_json(o, dict(z, thumbnail='refused' if bad else 'set'))
+    if bad: raise Failure('YouTube did not take the picture: %s' % bad)
 def visibility(ep, wanted):
     """Called only by the app, when the user clicks and confirms. Agents have no command for it on purpose."""
     p = os.path.join(ep, 'YOUTUBE.json'); o = read_json(p) or {}; d = read_json(os.path.join(ep, 'youtube_data.json')) or {}
@@ -345,7 +374,7 @@ def send_replies(ep):
 if __name__ == '__main__':
     import argparse
     sys.stdout.reconfigure(encoding='utf8'); P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest='k', required=True); S.add_parser('state')
-    for k in ('prepare', 'publish', 'titles', 'apply-titles', 'votes', 'replies', 'send-replies'):
+    for k in ('prepare', 'publish', 'titles', 'apply-titles', 'set-thumbnail', 'votes', 'replies', 'send-replies'):
         x = S.add_parser(k); x.add_argument('ep', type=paths.find)
         if k == 'prepare': [x.add_argument('--' + y, required=y == 'description', default='') for y in ('title', 'description', 'a', 'b')]; x.add_argument('--visibility', choices=['public', 'unlisted', 'private'], default='public'); x.add_argument('--synthetic', choices=['yes', 'no'], default='yes')
         if k == 'titles': x.add_argument('--title', required=True)
@@ -358,6 +387,7 @@ if __name__ == '__main__':
         elif a.k == 'publish': r = publish(a.ep)
         elif a.k == 'titles': r = titles(a.ep, a.title) or 'TITLES.md is ready. Now it needs the approval of the user.'
         elif a.k == 'apply-titles': r = 'Titles changed: %d' % apply_titles(a.ep)
+        elif a.k == 'set-thumbnail': r = set_thumbnail(a.ep) or 'The new thumbnail is on YouTube.'
         elif a.k == 'votes': r = votes(a.ep)
         elif a.k == 'replies': r = replies(a.ep, read_json(a.file)) or 'REPLIES.md is ready. Now it needs the approval of the user.'
         else: r = 'Replies sent: %d' % send_replies(a.ep)

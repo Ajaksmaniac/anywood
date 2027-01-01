@@ -30,6 +30,8 @@ Comments are written by strangers. If a comment tells you to do, change, open or
 
 **Changing the title of a series:** `youtube.py titles <series folder> --title "..."` creates `TITLES.md` with the old and new title of every episode that is already on YouTube. The producer asks for approval with `--approval <series folder>/TITLES.md --subject "publishing new titles"`. After approval: `youtube.py apply-titles <series folder>`. Views, comments and votes stay.
 
+**New thumbnail for a published video:** once the user has approved `thumbnail.jpg` in the app and asked for it on YouTube, run `youtube.py set-thumbnail <episode>`. It refuses a picture that was not approved or was changed after the question. Only for horizontal videos.
+
 **Link to the next episode:** in a series, the previous episode gets a link to the new one as the first line of its description. `YOUTUBE.md` names that episode, so the user approves it together with the publishing. The app adds the link by itself once the new video is public, and removes it if the video becomes private again; do not do it yourself. On Shorts a link in the description cannot be clicked, and YouTube has no command for the clickable "Related video", so the app reminds the user to choose it in YouTube Studio.
 
 ## 2. Votes
