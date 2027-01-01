@@ -5,7 +5,7 @@ description: "Writing stories and scripts for a short or a video of a given leng
 
 # Story writing
 
-**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. Write the total duration and the number of frames at the top of `STORY.md`.
+**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. Write the total duration and the number of frames at the top of `STORY.md`. Read `adult` and the section "Who it is for" as well, and stay within it.
 
 **Story format:** read `format` in `series/<name>/series.json` and the section "Formats" in the `production-rules` skill. Everything about the A/B choice in this skill applies only to `voting`. For `serial` write a single line without branches, and instead of the "Choice" field write **Hook for the next part:** the image and text of the last 5 s and the question that stays open. For `single` skip the season question and write **Ending:** what is seen in the last 5 s and how it resolves the story.
 

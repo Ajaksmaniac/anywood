@@ -23,6 +23,10 @@ Start from `${CLAUDE_PLUGIN_ROOT}/tools/blender/example/speech_e01.py` and `fini
 - Silence before an important moment. No clipping: peak at 0.89 at most.
 - Effects are made by script, or downloaded with the user's permission and an entry in `LICENSES.md`.
 
+## Picture
+
+For `look` other than `3d` (see `production-rules`) do not add grain, blur, colour shift or scan lines from the example, and do not scale the frames: they would spoil the look.
+
 ## Subtitles and choice
 
 - Everything spoken is also written, at most 4–5 words at a time, in the language of the video.

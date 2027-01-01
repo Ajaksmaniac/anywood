@@ -21,11 +21,14 @@ Every story has its own team, and several stories can be in progress at the same
 | Animator | Animates and renders the frames |
 | Sound and editing | Makes the voices, effects and subtitles, and assembles the video |
 | Quality check | Watches the finished video like someone seeing it for the first time |
+| Thumbnail | Makes the cover picture of the finished video |
 | Publishing and audience | Optional: uploads to YouTube, counts votes and suggests replies |
 
 In the app you can:
 
 - start a new story, with or without an idea of your own
+- choose its look: classic 3D, pixel art, cartoon or clay
+- mark a story as 18+
 - see what every agent is doing, step by step
 - answer questions with one click, or write a message to any agent
 - let the agents work on their own; they still ask before publishing or replying to viewers
@@ -60,7 +63,7 @@ The setup checks what is missing, asks where to keep your stories, and asks befo
 
 This opens the app at http://localhost:3070. A finished sample episode is already there, so you can look around before you install Blender or the voice. A short guide opens the first time and explains every part of the screen; the **Guide** button opens it again. You can delete it, and bring it back from the **New story** window.
 
-To make your own, click **New story**, choose the format, shape, length and genre, and send. Keep the Claude Code conversation open while the team works. Before filming you get the script to approve, unless you have let the agents work on their own.
+To make your own, click **New story**, choose the format, shape, length, look, genre and audience, and send. Keep the Claude Code conversation open while the team works. Before filming you get the script to approve, unless you have let the agents work on their own.
 
 ## Update
 

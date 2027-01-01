@@ -19,7 +19,7 @@ for k in re.findall(r'<li data-t>(.*?)</li>', page): k = re.sub(r'<a [^>]*>', '<
 for k in [x.strip() for x in re.findall(r'>([^<>]+)<', plain)] + re.findall(r'(?:aria-label|placeholder|alt)="([^"]+)"', plain):
     if re.search(r'[A-Za-z]{2}', k) and k not in K and k not in ('Anywood', 'YouTube'): g.append('No translation (page): ' + k)
 for l in h[h.index("document.getElementById('langSelect').onchange"):].split('\n'):
-    if l.startswith(('const GENRES=[', 'const FMT={', 'const SHAPES={')):
+    if l.startswith(('const GENRES=[', 'const FMT={', 'const SHAPES={', 'const LOOKS={')):
         for k in used(re.findall(r"'((?:[^'\\]|\\.)*)'", l[:l.index(';')])): k in K or g.append('No translation: ' + k)
         l = l[l.index(';'):]
     for k in K:

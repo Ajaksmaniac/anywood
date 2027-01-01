@@ -5,7 +5,7 @@ description: Turning an approved script into a shooting plan with shots, camera,
 
 # Shot direction
 
-**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. The frames have to add up to `duration × 24`, and the composition follows the shape.
+**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. The frames have to add up to `duration × 24`, and the composition follows the shape. Plan for the `look` too (section "Look" in `production-rules`).
 
 **Story format:** read `format` in `series/<name>/series.json` and the section "Formats" in the `production-rules` skill. Everything about the A/B choice in this skill applies only to `voting`. For the other formats the last 120 frames are a closing image with a short text, as written in the script.
 

@@ -46,6 +46,32 @@ They are in `series/<name>/series.json`, fields `shape` and `duration` (seconds 
 - The story grows with the duration: one change up to 30 s, and beyond that roughly one new fact or turn for every 15–20 s. Do not stretch a short story with empty shots.
 - For `video` frame for the width. Do not crop a vertical shot into a horizontal one.
 
+## Look
+
+`look` in `series.json`. Only the user changes it, and it is the same in every episode. If the field is missing: `3d`.
+
+| `look` | In the app | What it means for the work |
+|---|---|---|
+| `3d` | Classic 3D | realistic light and materials |
+| `pixel` | Pixel art | the picture has only 216 pixels on the short side: large simple shapes, clear silhouettes, strong colour differences, closer shots. Nothing small may carry the story. |
+| `toon` | Cartoon | flat colours in three steps of light with dark outlines: plain colours instead of detailed textures, light from one clear side |
+| `clay` | Clay | soft rounded shapes, slightly uneven, no thin parts. Movement goes in steps of two frames, so avoid fast camera moves. |
+
+Characters and places are built and animated in Blender for every look. `${CLAUDE_PLUGIN_ROOT}/tools/blender/look.py` turns the scene into the chosen look at render time. **Every picture that is judged or shown is rendered with it**: test frames, reference images, the full render and the thumbnail. Subtitles and titles are added later and stay sharp in every look.
+
+## Who it is for
+
+`adult` in `series.json`: `true` only if the user chose 18+. Only the user changes it. If the field is missing, the story is for everyone: no explicit violence and no strong language.
+
+With `adult: true` the story may have strong horror, visible violence with blood and its consequences, strong language and heavy themes, when the story needs them. Shock alone is not a story. These stay out of every video, also with 18+:
+
+- sexual content and nudity
+- violence against children, or children in scenes made for adults
+- real people, and glorifying hatred, terrorism or self-harm, or instructions for it
+- torture or gore as the only point of a scene
+
+The title, thumbnail, description and cover are seen by everyone, so they stay without graphic detail.
+
 ## Logic and genre
 
 How strictly a story has to make sense depends on `genre` in `series/<name>/series.json` (written in the user's language) and on the tone in `BIBLE.md`.
@@ -57,7 +83,7 @@ In every genre the audience has to be able to **follow** the story: who is there
 
 ## Team of agents
 
-Stories and episodes are made by the agents of this plugin: `writer`, `editor`, `director`, `artist3d`, `animator`, `sound`, `reviewer`, and optionally `publisher` (only when YouTube is connected). You are the producer. **The flow and rules are in the `make-episode` skill; always start from it.** A user who asks for a video is asking for this team, so start the agents for this work without asking again.
+Stories and episodes are made by the agents of this plugin: `writer`, `editor`, `director`, `artist3d`, `animator`, `sound`, `reviewer`, `thumbnail`, and optionally `publisher` (only when YouTube is connected). You are the producer. **The flow and rules are in the `make-episode` skill; always start from it.** A user who asks for a video is asking for this team, so start the agents for this work without asking again.
 
 The user follows the work in the app (http://localhost:3070; the `open` skill starts it). It shows only what is reported through `app/report.py`. If `report.py` answers `STORY DELETED`, the user has deleted the story: stop at once, write nothing more in its folder and finish.
 
@@ -69,7 +95,7 @@ The user follows the work in the app (http://localhost:3070; the `open` skill st
 
 ### New series
 
-Ask everything at once, in one short message. Offer a suggestion for every question and mention that they can say "you choose". First ask about the format (voting, serial or a single video), the shape (short or video) and the duration (a short in seconds, a video in minutes; `series.json` always stores seconds). If the request comes from the app's home screen, the format, shape, duration and genre are already chosen, so choose the rest yourself.
+Ask everything at once, in one short message. Offer a suggestion for every question and mention that they can say "you choose". First ask about the format (voting, serial or a single video), the shape (short or video), the duration (a short in seconds, a video in minutes; `series.json` always stores seconds), the look and whether it is 18+. If the request comes from the app's home screen, the format, shape, duration, look, genre and audience are already chosen, so choose the rest yourself.
 
 1. Genre and mood
 2. Story: their idea or your suggestion
@@ -99,7 +125,7 @@ Read `STATUS.md`, `STORY.md`, `STYLE.md` and the cards of the characters who app
 - Locations are stored and reused.
 - About 45 spoken words per video at most. Everything spoken is also subtitled.
 - Keep important text out of the top 220 and bottom 350 pixels, because phone apps cover them.
-- No recognisable characters, masks or music that belong to others. No explicit violence.
+- No recognisable characters, masks or music that belong to others. No explicit violence unless the story is 18+ (see "Who it is for").
 - A real person's voice only with their consent.
 - Record the source and licence of everything downloaded in `LICENSES.md`. Only what may be used commercially. Ask the user before downloading.
 - Nothing is published and no reply is sent to the audience until the user approves exactly that video and text in the app (agent `publisher`, only when YouTube is connected).

@@ -5,7 +5,7 @@ description: Final check of a finished video through the eyes of someone seeing 
 
 # Video review
 
-**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. Check the duration, frame count and dimensions of the finished mp4 against them.
+**Shape and duration:** read `shape` and `duration` in `series/<name>/series.json` and the section "Shape and duration" in the `production-rules` skill. The numbers in this skill are for a 30 s short; recalculate them for anything else. Check the duration, frame count and dimensions of the finished mp4 against them. Also check that the whole video is in the chosen `look`, and that nothing crosses the limits under "Who it is for" in `production-rules`.
 
 **Story format:** read `format` in `series/<name>/series.json` and the section "Formats" in the `production-rules` skill. Everything about the A/B choice in this skill applies only to `voting`. For `serial` check that the ending makes you want the next episode, and for `single` that the story is finished. Options A and B in those two formats are a mistake.
 

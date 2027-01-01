@@ -114,6 +114,14 @@ def video_file(ep):
     if len(v) != 1: raise Failure('The episode folder must contain exactly one mp4, and it has %d.' % len(v))
     return os.path.join(ep, v[0])
 def story_format(ep): return (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('format') or 'voting'
+def is_adult(ep): return (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('adult') is True
+def thumbnail(ep):
+    """Path of the cover picture for YouTube, or ''. Only horizontal videos: a Short has no custom thumbnail."""
+    p = os.path.join(ep, 'thumbnail.jpg')
+    if not os.path.exists(p) or (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('shape') != 'video': return ''
+    with open(p, 'rb') as f: ok = f.read(3) == b'\xff\xd8\xff'
+    if not ok or os.path.getsize(p) > 2 << 20: raise Failure('thumbnail.jpg must be a JPEG of at most 2 MB.')
+    return p
 def previous(ep):
     """Name of the closest earlier episode that is on YouTube, or '' (also for a single video). Its description gets the link to this one."""
     n = re.match(r'E(\d+)', os.path.basename(ep)); b = os.path.dirname(ep); X = []
@@ -151,7 +159,9 @@ def prepare(ep, title, description, a, b, privacy, synthetic):
     if not title or len(title) > 100 or re.search('[<>\n]', title): raise Failure('The title must have 1–100 characters, without < and >.')
     if len(description.encode()) > 5000 or re.search('[<>]', description): raise Failure('The description is too long or contains < or >.')
     if read_json(os.path.join(ep, 'YOUTUBE.json')): raise Failure('This episode has already been sent to YouTube.')
-    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f), link_from=previous(ep)))
+    if is_adult(ep) and privacy != 'private': raise Failure('An 18+ video is always uploaded as private first.')
+    t = thumbnail(ep)
+    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f), link_from=previous(ep), thumbnail=sha(t) if t else ''))
     V = dict(public='public, everyone sees it right away', unlisted='only people with the link', private='private, only you see it')
     # index.html translates these labels for the user (documentText); keep both in step
     with open(os.path.join(ep, 'YOUTUBE.md'), 'w', encoding='utf8') as g: g.write(f'''# Publishing on YouTube
@@ -161,6 +171,8 @@ Channel: **{state()['channel'] or 'not connected yet'}**
 - **Who can see the video:** {V[privacy]}
 - **Label “altered or synthetic content”:** {'yes' if synthetic == 'yes' else 'no'}
 - **Made for kids:** no
+- **Age limit:** {'18+, you turn it on in YouTube Studio before the video goes public' if is_adult(ep) else 'none'}
+- **Thumbnail:** {'`thumbnail.jpg`' if t else 'none'}
 - **Voting:** {f'A = {a}, B = {b}' if a else 'none'}
 - **File:** `{d['video_file']}`
 - **When it is public, link to it in the description of:** {d['link_from'] or 'none'}
@@ -182,6 +194,8 @@ def publish(ep):
     with open(m, encoding='utf8') as g:
         if '`%s`' % sha(p) not in g.read(): raise Failure('The publishing data was changed after it was prepared.')
     if sha(f) != d['fingerprint']: raise Failure('The video was changed after the approval.')
+    cover = os.path.join(ep, 'thumbnail.jpg') if d.get('thumbnail') else ''
+    if cover and (not os.path.exists(cover) or sha(cover) != d['thumbnail']): raise Failure('The thumbnail was changed after the approval.')
     with open(m, encoding='utf8') as g:
         if 'Channel: **%s**' % state()['channel'] not in g.read(): raise Failure('Another channel was approved. Prepare again.')
     if os.path.exists(o): raise Failure('The episode has already been sent, or the upload was interrupted. Check YouTube Studio.')
@@ -204,14 +218,22 @@ def publish(ep):
                 if s in (200, 201): break
                 if s != 308: continue
             x = re.match(r'bytes=0-(\d+)', h.get('Range') or ''); pos = int(x[1]) + 1 if x else 0
-    v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time(), link_from=d.get('link_from', '')); write_json(o, z); return z
+    v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time(), link_from=d.get('link_from', '')); write_json(o, z)
+    if cover:      # the video is already up, so a refused picture must not look like a failed upload
+        with open(cover, 'rb') as g: b = g.read()
+        try: s, _, r = http_request(API + '/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + urllib.parse.quote(v['id']), b, {'Authorization': 'Bearer ' + access(), 'Content-Type': 'image/jpeg'}, 'POST', 120)
+        except Failure: s = 0
+        z['thumbnail'] = 'set' if s == 200 else 'refused'; write_json(o, z)
+    return z
 def visibility(ep, wanted):
     """Called only by the app, when the user clicks and confirms. Agents have no command for it on purpose."""
     p = os.path.join(ep, 'YOUTUBE.json'); o = read_json(p) or {}; d = read_json(os.path.join(ep, 'youtube_data.json')) or {}
     if wanted not in ('public', 'private') or not o.get('id'): raise Failure("The video isn't on YouTube.")
-    v = api('GET', '/youtube/v3/videos', dict(part='status,snippet', id=o['id'])).get('items') or []
+    v = api('GET', '/youtube/v3/videos', dict(part='status,snippet,contentDetails', id=o['id'])).get('items') or []
     if not v: raise Failure('The video is no longer on the channel.')
     if v[0]['snippet'].get('channelId') != (read_json(ftk()) or {}).get('channel_id'): raise Failure('The video is on another channel.')
+    # YouTube lets only its own Studio set the age limit, so here it is checked
+    if wanted == 'public' and is_adult(ep) and ((v[0].get('contentDetails') or {}).get('contentRating') or {}).get('ytRating') != 'ytAgeRestricted': raise Failure('This story is 18+, and the video has no age limit yet. Turn it on in YouTube Studio, then make the video public here.')
     s = v[0]['status']; t = {k: s[k] for k in ('embeddable', 'license', 'publicStatsViewable') if k in s}      # whatever is not sent, YouTube resets to its default
     t.update(privacyStatus=wanted, selfDeclaredMadeForKids=bool(s.get('selfDeclaredMadeForKids')), containsSyntheticMedia=d.get('synthetic', 'yes') == 'yes')
     r = api('PUT', '/youtube/v3/videos', dict(part='status'), dict(id=o['id'], status=t)).get('status', {})

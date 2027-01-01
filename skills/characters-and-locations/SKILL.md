@@ -19,6 +19,8 @@ description: Building and storing 3D characters, objects and locations in Blende
 
 ## Required check
 
+Read `look` in `series.json` and the section "Look" in `production-rules`, and load `${CLAUDE_PLUGIN_ROOT}/tools/blender/look.py` before you render. Use the Principled shader for every surface, because the looks are made from it.
+
 Render and **look at** every model in three conditions: under the light it will be filmed in, as a silhouette, and from the distance in the shooting plan. Save `reference_*.png`. If a model looks rough under strong light, write that in `CHARACTER.md` as a limit.
 
 Example: `${CLAUDE_PLUGIN_ROOT}/tools/blender/example/export_character.py` stores a character (adjust the paths).

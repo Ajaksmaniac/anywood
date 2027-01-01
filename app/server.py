@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 import deletion, paths, sample, work, youtube
 H = os.path.dirname(os.path.abspath(__file__)); R = paths.WORKSPACE; SERIES = os.path.join(R, 'series'); PORT = int(os.environ.get('PORT', 3070)); DATA = paths.DATA; LOCK = threading.Lock()
 TEAM = [('writer', 'Writer', 'Writes the story'), ('editor', 'Editor', 'Looks for contradictions'), ('director', 'Director', 'Plans the shots'), ('artist3d', '3D artist', 'Builds characters and places'),
-       ('animator', 'Animator', 'Animates and renders'), ('sound', 'Sound and editing', 'Voice, effects, subtitles'), ('reviewer', 'Quality check', 'Watches like a viewer')]
+       ('animator', 'Animator', 'Animates and renders'), ('sound', 'Sound and editing', 'Voice, effects, subtitles'), ('reviewer', 'Quality check', 'Watches like a viewer'), ('thumbnail', 'Thumbnail', 'Makes the cover picture')]
 PUBLISHER = ('publisher', 'Publishing and audience', 'Uploads videos and counts votes')
 EXT = {'.mp4', '.png', '.jpg', '.md', '.wav'}
 
@@ -85,12 +85,14 @@ def episode(p):
     if len(k) > 1: x = os.path.join(fr, k[-2]); d['picture'] = link(x); d['recent'] = time.time() - os.path.getmtime(fr) < 90      # the one before last: the last may still be being written
     if v: x = os.path.join(p, v[-1]); d['video'] = link(x) + '&v=%d' % os.path.getmtime(x)
     d['docs'] = [dict(name=f[:-3], url=link(os.path.join(p, f))) for f in ('SHOTS.md', 'REVIEW.md', 'POST.md', 'YOUTUBE.md', 'REPLIES.md') if os.path.exists(os.path.join(p, f))]
+    x = os.path.join(p, 'thumbnail.jpg')
+    if os.path.exists(x): d['docs'].append(dict(name='THUMBNAIL', url=link(x) + '&v=%d' % os.path.getmtime(x)))
     y = youtube.read_json(os.path.join(p, 'YOUTUBE.json'))
     if y and y.get('id'): d['publication'] = dict({k: y.get(k) for k in ('id', 'title', 'a', 'b', 'visibility', 'published_at', 'linked')}, previous=youtube.previous(p), votes=youtube.read_json(os.path.join(p, 'VOTES.json')))
     return d
 def data(s):
     d = youtube.read_json(os.path.join(SERIES, s, 'series.json')) or {}; n = os.path.join(SERIES, s, 'cover.jpg')
-    return dict(name=s, display_name=d.get('display_name') or s, description=d.get('description', ''), genre=d.get('genre', ''), format=d.get('format') if d.get('format') in ('voting', 'serial', 'single') else 'voting', shape='video' if d.get('shape') == 'video' else 'short', duration=d['duration'] if isinstance(d.get('duration'), int) and d['duration'] > 0 else 30, planned=d.get('episode') or 0, picture=link(n) + '&v=%d' % os.path.getmtime(n) if os.path.exists(n) else None)
+    return dict(name=s, display_name=d.get('display_name') or s, description=d.get('description', ''), genre=d.get('genre', ''), adult=d.get('adult') is True, look=d.get('look') if d.get('look') in ('pixel', 'toon', 'clay') else '3d', format=d.get('format') if d.get('format') in ('voting', 'serial', 'single') else 'voting', shape='video' if d.get('shape') == 'video' else 'short', duration=d['duration'] if isinstance(d.get('duration'), int) and d['duration'] > 0 else 30, planned=d.get('episode') or 0, picture=link(n) + '&v=%d' % os.path.getmtime(n) if os.path.exists(n) else None)
 def crew():
     """Work of all agents by (agent, story), with the recorded steps of the sample story."""
     W = work.all_agents(paths.projects())
@@ -146,7 +148,7 @@ def state(chosen):
     K = {}
     for q in all_requests():
         if not q['decision'] and q['series'] != chosen: K[q['series']] = K.get(q['series'], 0) + 1
-    return dict(now=time.time(), series=chosen, sample=example, display_name=data(chosen)['display_name'], format=data(chosen)['format'], shape=data(chosen)['shape'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
+    return dict(now=time.time(), series=chosen, sample=example, display_name=data(chosen)['display_name'], format=data(chosen)['format'], shape=data(chosen)['shape'], adult=data(chosen)['adult'], look=data(chosen)['look'], others_waiting=sum(K.values()), episode=z.get('episode', ''), producer=pr[-1] if pr else None, requests=requests(E), settings=settings(), sequel=sequel(chosen), agents=A, series_list=S, journal=L, youtube=Y, listening=listening(), messages=[p for p in messages() if p.get('series', chosen) == chosen][-80:])
 
 def sequel(s):
     """The user's rule: after how many votes or hours work on the next episode starts, and how far it has got. Returns None for a single video."""

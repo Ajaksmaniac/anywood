@@ -1,7 +1,7 @@
 """Reads the records of agent work that Claude Code keeps on this computer and turns them into readable steps. Changes nothing."""
 import base64, datetime, json, os, re, threading
 import paths
-TEAM = ('writer', 'editor', 'director', 'artist3d', 'animator', 'sound', 'reviewer', 'publisher'); L = threading.Lock(); K = {}; SL = {}
+TEAM = ('writer', 'editor', 'director', 'artist3d', 'animator', 'sound', 'reviewer', 'thumbnail', 'publisher'); L = threading.Lock(); K = {}; SL = {}
 EARLIER = dict(scenarista="writer", urednik="editor", reditelj="director", umetnik3d="artist3d", zvuk="sound", kontrola="reviewer", objava="publisher")      # agent names in records made before the switch to English
 def shorten(s, n):
     s = s if isinstance(s, str) else json.dumps(s, ensure_ascii=False); return s if len(s) <= n else s[:n] + '\n[shortened]'

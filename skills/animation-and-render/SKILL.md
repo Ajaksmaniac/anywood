@@ -9,6 +9,8 @@ description: Animating the camera, light and characters in Blender from the shoo
 
 Start from `${CLAUDE_PLUGIN_ROOT}/tools/blender/example/scene_e01.py` (scene) and `anim.py` (render). Copy them to the episode folder; do not change the example. `python "${CLAUDE_PLUGIN_ROOT}/app/paths.py"` prints the path to Blender.
 
+**Look:** read `look` in `series.json` and the section "Look" in `production-rules`. Load `${CLAUDE_PLUGIN_ROOT}/tools/blender/look.py` in every render, also for test frames, with `-P` after the `.blend` and before your own script. It prints `LOOK OK: <look>`; without that line the picture is not in the right look. Never save the `.blend` in that run. Set the normal full resolution: for `pixel` the script lowers it itself and saves the picture at full size. For `clay` it renders odd frames and copies each to the next one, so start every shot on an odd frame.
+
 ## Order
 
 1. Build the scene from `SHOTS.md`, with the same frame numbers.
@@ -22,7 +24,7 @@ Start from `${CLAUDE_PLUGIN_ROOT}/tools/blender/example/scene_e01.py` (scene) an
 - **Only one full render at a time**, because several stories can be in progress on the same graphics card. Start every full render from the episode folder, in the background, through the queue. It waits for its turn and then runs Blender with what follows the first `--`:
 
   ```
-  python "${CLAUDE_PLUGIN_ROOT}/app/render.py" --series <series> --episode E01 -- -b scene_e01.blend --python-exit-code 3 -P anim.py -- frames 1 240
+  python "${CLAUDE_PLUGIN_ROOT}/app/render.py" --series <series> --episode E01 -- -b scene_e01.blend --python-exit-code 3 -P "${CLAUDE_PLUGIN_ROOT}/tools/blender/look.py" -P anim.py -- frames 1 240
   ```
 
   If it prints `WAITING FOR THE RENDER`, report that you are waiting for another story's render and leave it running. Do not stop the other story's render. Test frames go straight through Blender, without the queue.

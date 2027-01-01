@@ -4,7 +4,7 @@ const Guide = (() => {
   const HOME = () => [
     { title: _t('Welcome to Anywood'), text: _t('A team of agents makes 3D videos from your ideas, and you decide on the important steps. This guide takes about a minute.') },
     { where: ['.storycard:not(.newstory):first-child, .storycard:not(.newstory):first-child .in'], needed: true, title: _t('Every story is a company'), text: _t('Click a building to open the studio of that story. A yellow question mark above it means that an agent needs your decision.') },
-    { where: ['#newButton'], title: _t('Start a new story'), text: _t('Choose the type, shape, length and genre. You can leave the idea empty and the team will come up with one.') },
+    { where: ['#newButton'], title: _t('Start a new story'), text: _t('Choose the type, shape, length, look and genre, and whether it is for adults. You can leave the idea empty and the team will come up with one.') },
     { where: ['.switchbox'], title: _t('How often they ask you'), text: _t('When this is off, agents wait for your decision before important steps. When it is on, they decide on story and look themselves. They always ask before publishing or replying to viewers.') },
     { where: ['.craneButton:first-child'], needed: true, title: _t('Delete a story'), text: _t('Click the red crane next to a building. The app asks you to confirm, and then offers to restore the story.') },
     { where: ['#langSelect, #themeSelect'], title: _t('Language and city look'), text: _t('Change them whenever you like. Your stories stay the same.') },

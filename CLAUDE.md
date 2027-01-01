@@ -17,5 +17,5 @@ app/                          server.py (app), report.py and listen.py (agents <
   themes.js                   looks of that city (Hollywood, Bollywood, Pyrawood); how a theme is made is at the top of the file
   guide.js                    the guide for a new user: one step for every part of the screen; update it when that part changes
   languages.js                translations into 6 languages
-tools/                        setup.py, speech (Kokoro) and starting Blender scripts
+tools/                        setup.py, speech (Kokoro), starting Blender scripts and blender/look.py (the look of a story at render time)
 ```

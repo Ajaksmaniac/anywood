@@ -2,7 +2,7 @@
 import argparse, json, os, re, sys, time
 import deletion, paths
 D = paths.DATA; F = os.path.join(D, 'events.jsonl')
-AG = ['producer', 'writer', 'editor', 'director', 'artist3d', 'animator', 'sound', 'reviewer', 'publisher']
+AG = ['producer', 'writer', 'editor', 'director', 'artist3d', 'animator', 'sound', 'reviewer', 'thumbnail', 'publisher']
 p = argparse.ArgumentParser(); p.add_argument('agent', choices=AG); p.add_argument('status', choices=['working', 'done', 'returned', 'waiting', 'error']); p.add_argument('message')
 p.add_argument('--series'); p.add_argument('--episode'); p.add_argument('--file'); p.add_argument('--fresh', action='store_true', help='start of a new job, clears the board')
 p.add_argument('--approval', help='document the user approves in the app'); p.add_argument('--subject', default='', help='what it starts, e.g. filming episode 1')
