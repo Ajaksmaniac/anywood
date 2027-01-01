@@ -106,6 +106,7 @@ const City = (() => {
   function arrange() {
     const o = cv.parentElement, wide = o.clientWidth, br = stories.length + 1, n = isNight(), vis0 = Math.max(420, innerHeight - o.getBoundingClientRect().top - scrollY - 0), k = [wide, br, n, Math.round(vis0), devicePixelRatio, theme].join(); if (k === layoutKey || !wide) return false; layoutKey = k;
     night = n; cache.clear(); W = wide; dpr = Math.min(devicePixelRatio || 1, 1.75); S = W >= 760 ? Math.min(20, W / 61) : Math.min(19, W / 18.5);
+    for (const [side, from] of [[2, 6], [3, 12]]) { const z = Math.min(W / 2 / (side * P * C + 9 * C), (W / 2 - 162) / (side * P * C)) * .999; if (br >= from && z >= 14) S = Math.min(S, z) }      // many stories on a wide screen: a slightly smaller city with more columns, so there is less to scroll; 162 px: half of a text card, so it is not cut at the edge
     const half = 9 * C * S, dX = P * C * S, dY = P / 2 * S, R = []; let entry = 2 * dX / 2 + half <= W / 2 ? 1 : 0, s = entry;                 // d and s: district left/right and row in depth; same parity
     while (R.length < br) { const D = []; for (let d = -12; d <= 12; d++) if ((d + s) % 2 === 0 && Math.abs(d) * dX + half <= W / 2) D.push(d); D.forEach(d => R.length < br && R.push([d, s])); s++ }
     const lastRow = R.at(-1)[1]; X0 = W / 2; Y0 = (18.6 + (TH && entry ? 5.5 : 0)) * S - entry * dY; H = Math.max(vis0, Y0 + lastRow * dY + 5 * S + 110); spots = R.map(([d, s]) => ({ x: X0 + d * dX, y: Y0 + s * dY, wx: (d + s) / 2 * P, wy: (s - d) / 2 * P, a: (d + s) / 2, b: (s - d) / 2 }));
