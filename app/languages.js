@@ -422,6 +422,9 @@ const TEXTS=[
 ["none", "nema", "keine", "ninguna", "нет", "nessuna"],
 ["Title", "Naslov", "Titel", "Título", "Заголовок", "Titolo"],
 ["Description", "Opis", "Beschreibung", "Descripción", "Описание", "Descrizione"],
+["New titles on YouTube", "Novi naslovi na YouTube-u", "Neue Titel auf YouTube", "Nuevos títulos en YouTube", "Новые названия на YouTube", "Nuovi titoli su YouTube"],
+["Now:", "Sada:", "Jetzt:", "Ahora:", "Сейчас:", "Adesso:"],
+["New title:", "Novi naslov:", "Neuer Titel:", "Nuevo título:", "Новое название:", "Nuovo titolo:"],
 ["Comment:", "Komentar:", "Kommentar:", "Comentario:", "Комментарий:", "Commento:"],
 ["Reply:", "Odgovor:", "Antwort:", "Respuesta:", "Ответ:", "Risposta:"],
 ["Data fingerprint:", "Otisak podataka:", "Datenfingerabdruck:", "Huella de los datos:", "Отпечаток данных:", "Impronta dei dati:"]

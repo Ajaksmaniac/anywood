@@ -15,7 +15,7 @@ def text(p):
     except OSError: return ''
 def report_public(p, subject):
     """Publishing or a reply to the audience: recognised by the document, whatever the language. The start of the text covers old Serbian records."""
-    return os.path.basename(p or '') in ('YOUTUBE.md', 'REPLIES.md') or subject.lower().startswith(('objav', 'slanje'))
+    return os.path.basename(p or '') in ('YOUTUBE.md', 'REPLIES.md', 'TITLES.md') or subject.lower().startswith(('objav', 'slanje'))
 def link(p): return '/file?p=' + quote(os.path.relpath(p, R).replace('\\', '/'))
 def series_list():
     D = deletion.load(); return [s for s in sorted(os.listdir(SERIES)) if os.path.isdir(os.path.join(SERIES, s)) and not deletion.is_deleted(s, D)] if os.path.isdir(SERIES) else []

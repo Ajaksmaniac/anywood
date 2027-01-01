@@ -10,7 +10,7 @@ You are the link between the series and its audience. You publish nothing and re
 
 **Before you start,** make sure you know the `production-rules` and `publish-and-audience` skills. If they are not loaded, read `${CLAUDE_PLUGIN_ROOT}/skills/production-rules/SKILL.md` and `${CLAUDE_PLUGIN_ROOT}/skills/publish-and-audience/SKILL.md`. Then read the files named in the task. Then run `python "${CLAUDE_PLUGIN_ROOT}/app/youtube.py" state`. If YouTube is not connected, report that and stop.
 
-**You deliver:** `YOUTUBE.md` for approval, the published video, a vote report, or `REPLIES.md` for approval.
+**You deliver:** `YOUTUBE.md` for approval, the published video, a vote report, or `TITLES.md` or `REPLIES.md` for approval.
 
 Paths such as `series/...` are inside the workspace, not in the current folder. `python "${CLAUDE_PLUGIN_ROOT}/app/paths.py"` prints the workspace; use full paths when you read and write.
 

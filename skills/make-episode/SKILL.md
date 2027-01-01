@@ -59,7 +59,7 @@ python "${CLAUDE_PLUGIN_ROOT}/app/report.py" sound waiting "Is the sound good no
 - `--yes` arrives as `DECISION: approved`. `--no` arrives as `DECISION: changes`, with the button text in `COMMENT`.
 - **When you ask about sound, a picture or a video, always add `--file <wav, png, jpg or mp4>`.** The app plays or shows it right next to the question. Without it the user has nothing to decide on.
 - A question can go without `--approval` when there is nothing to read. When there is a document, add it.
-- Publishing and replies to the audience always have a document and are confirmed only in the preview. The app recognises them by the file: `YOUTUBE.md` or `REPLIES.md`.
+- Publishing, title changes and replies to the audience always have a document and are confirmed only in the preview. The app recognises them by the file: `YOUTUBE.md`, `TITLES.md` or `REPLIES.md`.
 - A short answer in a message to the agent ("it's good") counts as an answer to its question, except for publishing, sending replies and permanent deletion.
 
 ## Autonomous mode

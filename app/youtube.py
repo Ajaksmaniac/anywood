@@ -3,6 +3,8 @@
   python youtube.py state
   python youtube.py prepare <episode_folder> --title "..." --description description.txt [--a "Open the door" --b "Hide"] [--visibility public|unlisted|private] [--synthetic yes|no]
   python youtube.py publish <episode_folder>            # only after YOUTUBE.md is approved in the app
+  python youtube.py titles <series_folder> --title "..."   # one shared title for all published episodes, makes TITLES.md
+  python youtube.py apply-titles <series_folder>   # only after TITLES.md is approved in the app
   python youtube.py votes <episode_folder>
   python youtube.py replies <episode_folder> replies.json   # [{"id": "...", "reply": "..."}], makes REPLIES.md
   python youtube.py send-replies <episode_folder>  # only after REPLIES.md is approved in the app
@@ -102,7 +104,7 @@ def api(method, route, q, body=None):
     return d
 # ---- approval
 def approved(docs):
-    """The user approved exactly this version of the document in the app. The document also decides the action: YOUTUBE.md uploads the video, REPLIES.md sends the replies."""
+    """The user approved exactly this version of the document in the app. The document also decides the action: YOUTUBE.md uploads the video, REPLIES.md sends the replies, TITLES.md changes the titles."""
     o = sha(docs)
     try:
         with open(os.path.join(DATA, 'decisions.jsonl'), encoding='utf8') as f: O = [json.loads(l) for l in f if l.strip()]
@@ -114,6 +116,10 @@ def video_file(ep):
     if len(v) != 1: raise Failure('The episode folder must contain exactly one mp4, and it has %d.' % len(v))
     return os.path.join(ep, v[0])
 def story_format(ep): return (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('format') or 'voting'
+def part_title(ep, title):
+    """All episodes of a series share one title, with the number of the episode at the end. A single video keeps its title."""
+    n = re.match(r'E(\d+)', os.path.basename(ep)); title = re.sub(r'\s*[|:,–-]?\s*\(?part\s+\d+\)?\s*$', '', title.strip(), flags=re.I)
+    return '%s | Part %d' % (title, int(n[1])) if n and story_format(ep) != 'single' else title
 def is_adult(ep): return (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('adult') is True
 def thumbnail(ep):
     """Path of the cover picture for YouTube, or ''. Only horizontal videos: a Short has no custom thumbnail."""
@@ -153,7 +159,11 @@ def link_previous(ep):
     else: o.pop('linked', None)
     write_json(p, o); return changed
 def prepare(ep, title, description, a, b, privacy, synthetic):
-    title, description, a, b = title.strip(), description.strip(), a.strip(), b.strip(); f = video_file(ep)
+    title, description, a, b = title.strip(), description.strip(), a.strip(), b.strip(); f = video_file(ep); shared = ''
+    if story_format(ep) != 'single':
+        k = (read_json(os.path.join(ep, '..', '..', 'series.json')) or {}).get('video_title') or ''
+        if k and title and part_title(ep, title) != part_title(ep, k): raise Failure('This series already has a shared title: "%s". Leave out --title, or change it for all episodes with the command titles.' % k)
+        title = part_title(ep, k or title) if k or title else ''; shared = re.sub(r' \| Part \d+$', '', title)
     if story_format(ep) == 'voting' and not (a and b): raise Failure('This series has voting: give --a and --b.')
     if story_format(ep) != 'voting' and (a or b): raise Failure('This story has no voting: leave out --a and --b.')
     if not title or len(title) > 100 or re.search('[<>\n]', title): raise Failure('The title must have 1–100 characters, without < and >.')
@@ -161,7 +171,7 @@ def prepare(ep, title, description, a, b, privacy, synthetic):
     if read_json(os.path.join(ep, 'YOUTUBE.json')): raise Failure('This episode has already been sent to YouTube.')
     if is_adult(ep) and privacy != 'private': raise Failure('An 18+ video is always uploaded as private first.')
     t = thumbnail(ep)
-    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f), link_from=previous(ep), thumbnail=sha(t) if t else ''))
+    write_json(os.path.join(ep, 'youtube_data.json'), d := dict(title=title, description=description, a=a, b=b, visibility=privacy, synthetic=synthetic, video_file=os.path.basename(f), fingerprint=sha(f), link_from=previous(ep), thumbnail=sha(t) if t else '', video_title=shared))
     V = dict(public='public, everyone sees it right away', unlisted='only people with the link', private='private, only you see it')
     # index.html translates these labels for the user (documentText); keep both in step
     with open(os.path.join(ep, 'YOUTUBE.md'), 'w', encoding='utf8') as g: g.write(f'''# Publishing on YouTube
@@ -219,6 +229,7 @@ def publish(ep):
                 if s != 308: continue
             x = re.match(r'bytes=0-(\d+)', h.get('Range') or ''); pos = int(x[1]) + 1 if x else 0
     v = json.loads(r); z = dict(status='sent', id=v['id'], url='https://youtu.be/' + v['id'], title=d['title'], a=d['a'], b=d['b'], visibility=(v.get('status') or {}).get('privacyStatus', d['visibility']), published_at=time.time(), link_from=d.get('link_from', '')); write_json(o, z)
+    if d.get('video_title'): share_title(os.path.join(ep, '..', '..'), d['video_title'])
     if cover:      # the video is already up, so a refused picture must not look like a failed upload
         with open(cover, 'rb') as g: b = g.read()
         try: s, _, r = http_request(API + '/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=' + urllib.parse.quote(v['id']), b, {'Authorization': 'Bearer ' + access(), 'Content-Type': 'image/jpeg'}, 'POST', 120)
@@ -279,6 +290,37 @@ def votes(ep):
     if o['visibility'] == 'public' and not o.get('public_since'): o['public_since'] = o['published_at'] if pre == 'public' and o.get('published_at') else time.time()
     d = dict(t=time.time(), **g, views=int(st.get('viewCount', 0)), likes=int(st.get('likeCount', 0)), comment_count=len(K), complete=complete, unclear=sum(1 for c in K if not c['vote'] and c['author'] not in G) if o.get('a') else 0); write_json(os.path.join(ep, 'VOTES.json'), d); write_json(os.path.join(ep, 'COMMENTS.json'), K); write_json(os.path.join(ep, 'YOUTUBE.json'), o); return d
 # ---- replies to the audience
+def share_title(s, title):
+    p = os.path.join(s, 'series.json'); d = read_json(p) or {}
+    if d and d.get('video_title') != title: write_json(p, dict(d, video_title=title))
+def titles(s, title):
+    """Prepares one shared title for the episodes that are already on YouTube."""
+    b = os.path.join(s, 'episodes'); Z = []; title = re.sub(r' \| Part \d+$', '', part_title(os.path.join(b, 'E01'), title))
+    for x in sorted(os.listdir(b)) if os.path.isdir(b) else []:
+        ep = os.path.join(b, x); o = read_json(os.path.join(ep, 'YOUTUBE.json')) or {}
+        if o.get('id'): Z.append(dict(episode=x, id=o['id'], now=o.get('title', ''), new=part_title(ep, title)))
+    if not Z: raise Failure('No episode of this series is on YouTube yet. The title is set when the first one is prepared.')
+    if story_format(os.path.join(b, Z[0]['episode'])) == 'single': raise Failure('A single video has no parts.')
+    if not title or re.search('[<>\n]', title) or any(len(z['new']) > 100 for z in Z): raise Failure('The title must have 1–100 characters with the part number, without < and >.')
+    p = os.path.join(s, 'titles_data.json'); write_json(p, dict(title=title, episodes=Z))
+    with open(os.path.join(s, 'TITLES.md'), 'w', encoding='utf8') as f: f.write('# New titles on YouTube\n\nChannel: **%s**\n\n' % state()['channel'] + '\n'.join('## %s\n\nNow: %s\n\nNew title: %s\n' % (z['episode'], z['now'], z['new']) for z in Z) + '\nData fingerprint: `%s`\n' % sha(p))
+def apply_titles(s):
+    m, p = os.path.join(s, 'TITLES.md'), os.path.join(s, 'titles_data.json')
+    if not os.path.exists(m): raise Failure('Prepare the titles first.')
+    approved(m)
+    with open(m, encoding='utf8') as f: x = f.read()
+    if not x.rstrip().endswith('`%s`' % sha(p)) or 'Channel: **%s**' % state()['channel'] not in x: raise Failure('The titles were changed after the approval.')
+    d = read_json(p); n = 0
+    for z in d['episodes']:
+        v = api('GET', '/youtube/v3/videos', dict(part='snippet', id=z['id'])).get('items') or []
+        if not v: raise Failure('%s is no longer on the channel.' % z['episode'])
+        k = v[0]['snippet']; o = os.path.join(s, 'episodes', z['episode'], 'YOUTUBE.json')
+        if k.get('channelId') != (read_json(ftk()) or {}).get('channel_id'): raise Failure('The video is on another channel.')
+        if k.get('title') != z['new']:
+            t = {q: k[q] for q in ('description', 'categoryId', 'tags', 'defaultLanguage', 'defaultAudioLanguage') if q in k}      # whatever is not sent, YouTube deletes
+            api('PUT', '/youtube/v3/videos', dict(part='snippet'), dict(id=z['id'], snippet=dict(t, title=z['new']))); n += 1
+        write_json(o, dict(read_json(o), title=z['new']))
+    share_title(s, d['title']); return n
 def replies(ep, O):
     K = {c['id']: c for c in read_json(os.path.join(ep, 'COMMENTS.json'), [])}; j = lambda s: re.sub(r'\s+', ' ', s).strip(); T = []; Z = []
     if not O or len(O) > 30: raise Failure('There must be 1 to 30 replies.')
@@ -303,9 +345,10 @@ def send_replies(ep):
 if __name__ == '__main__':
     import argparse
     sys.stdout.reconfigure(encoding='utf8'); P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest='k', required=True); S.add_parser('state')
-    for k in ('prepare', 'publish', 'votes', 'replies', 'send-replies'):
+    for k in ('prepare', 'publish', 'titles', 'apply-titles', 'votes', 'replies', 'send-replies'):
         x = S.add_parser(k); x.add_argument('ep', type=paths.find)
-        if k == 'prepare': [x.add_argument('--' + y, required=y in ('title', 'description'), default='') for y in ('title', 'description', 'a', 'b')]; x.add_argument('--visibility', choices=['public', 'unlisted', 'private'], default='public'); x.add_argument('--synthetic', choices=['yes', 'no'], default='yes')
+        if k == 'prepare': [x.add_argument('--' + y, required=y == 'description', default='') for y in ('title', 'description', 'a', 'b')]; x.add_argument('--visibility', choices=['public', 'unlisted', 'private'], default='public'); x.add_argument('--synthetic', choices=['yes', 'no'], default='yes')
+        if k == 'titles': x.add_argument('--title', required=True)
         if k == 'replies': x.add_argument('file', type=paths.find)
     a = P.parse_args()
     try:
@@ -313,6 +356,8 @@ if __name__ == '__main__':
         elif a.k == 'prepare':
             with open(paths.find(a.description), encoding='utf8') as f: r = prepare(a.ep, a.title, f.read(), a.a, a.b, a.visibility, a.synthetic) or 'YOUTUBE.md is ready. Now it needs the approval of the user.'
         elif a.k == 'publish': r = publish(a.ep)
+        elif a.k == 'titles': r = titles(a.ep, a.title) or 'TITLES.md is ready. Now it needs the approval of the user.'
+        elif a.k == 'apply-titles': r = 'Titles changed: %d' % apply_titles(a.ep)
         elif a.k == 'votes': r = votes(a.ep)
         elif a.k == 'replies': r = replies(a.ep, read_json(a.file)) or 'REPLIES.md is ready. Now it needs the approval of the user.'
         else: r = 'Replies sent: %d' % send_replies(a.ep)

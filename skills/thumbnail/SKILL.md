@@ -25,6 +25,7 @@ You deliver one file, `episodes/<episode>/thumbnail.jpg`:
 
 - **The picture must be true.** Nothing that does not happen in the video, and nothing that gives away the ending.
 - Text in the language of the video, large enough to read at 160 pixels, and not a copy of the title. Often no text is better. Keep the bottom right corner free, because YouTube writes the duration there.
+- **In a series** (`format` is not `single`) every thumbnail has `PART 1`, `PART 2` and so on, by the episode number, always in the same place, font and colour, so the episodes are recognised as one series. This does not count towards the four words, and it stays when the user asks for a picture without text.
 - The characters look exactly as in the video.
 - No blood, wounds or other graphic detail, **also when the story is 18+**: everyone sees the thumbnail, including people who cannot open the video.
 - No logos, real people or characters that belong to others. Fonts only ones already on the computer.

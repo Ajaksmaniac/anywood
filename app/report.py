@@ -8,7 +8,7 @@ p.add_argument('--series'); p.add_argument('--episode'); p.add_argument('--file'
 p.add_argument('--approval', help='document the user approves in the app'); p.add_argument('--subject', default='', help='what it starts, e.g. filming episode 1')
 p.add_argument('--yes', help='text of the confirm button, e.g. "It\'s good"'); p.add_argument('--no', action='append', default=[], help='text of a button for another answer, can be repeated')
 p.add_argument('--required', action='store_true', help='ask the user even in autonomous mode')
-a = p.parse_args(); IS_PUBLIC = os.path.basename(a.approval or '') in ('YOUTUBE.md', 'REPLIES.md') or a.subject.lower().startswith(('objav', 'slanje', 'publish', 'sending repl'))
+a = p.parse_args(); IS_PUBLIC = os.path.basename(a.approval or '') in ('YOUTUBE.md', 'REPLIES.md', 'TITLES.md') or a.subject.lower().startswith(('objav', 'slanje', 'publish', 'sending repl'))
 if IS_PUBLIC and a.yes and not a.approval: p.error('publishing and replies to the audience must have --approval <document>')
 if (a.yes or a.no) and (a.status != 'waiting' or not a.yes or len(a.no) > 4 or max(map(len, [a.yes, *a.no])) > 60): p.error('--yes and --no go with status waiting: one --yes, at most 4 --no, up to 60 characters')
 os.makedirs(D, exist_ok=True); paths.note_project()
